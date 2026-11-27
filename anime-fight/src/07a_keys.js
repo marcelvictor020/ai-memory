@@ -3,31 +3,36 @@ const fgOnTop = (sc, fn, z = 0.01) => sc.add(z, fn);
 const warmPost = (p, t, u, lt) => { p.bloom = .5; p.vig = .42; p.grain = .05; p.ca = .0007; p.contrast = 1.08; p.bloomTh = .66; };
 const nightPost = (p, t, u, lt) => { p.bloom = .6; p.vig = .5; p.grain = .06; p.ca = .0016; p.contrast = 1.1; p.bloomTh = .6; };
 
-// ---------------------------------------------------------------- 0.0 extreme wide, high angle: A leaps off the ledge
+// ---------------------------------------------------------------- 0.0 low wide: A leaps over the gallery edge (big in the air), B small on the ledge; hot doorway glow at the left
 {
-  const A = ACT('A', 0, .5, [['leap', -7.2, 10.2, 36, { y: 6.1 }], ['fly', -6.6, 11.8, 40, { y: 5.1, e: 'out' }]]);
-  const B = ACT('B', 0, .5, [['guard', -9.5, 15.6, 226, { y: 4.4 }], ['guard', -9.5, 15.7, 226, { y: 4.4 }]]);
+  const A = ACT('A', 0, .5, [['bound', -6.6, 8.6, -48, { y: 4.9 }], ['fly', -5.9, 6.9, -34, { y: 4.3, e: 'out' }]]);
+  const B = ACT('B', 0, .5, [['guard', -9.7, 8.9, 64, { y: 3.2 }], ['guard', -9.7, 8.8, 64, { y: 3.2 }]]);
   SHOT(0.0, 0.5, { id: 'ledge-leap', room: 'hall', pal: 0, keyL2: [-.78, -.5], hold: 2, actors: [A, B],
-    cam: camTrack([{ t: 0, pos: V(-12.5, 6.0, 1.5), tgt: V(-17, 3.9, 14.5), fov: 54 }, { t: .5, pos: V(-12.4, 5.95, 2.0), tgt: V(-17.2, 3.9, 14.5), fov: 54, e: 'out' }]), post: warmPost });
+    cam: camTrack([{ t: 0, pos: V(-12.4, 4.2, 14.6), tgt: V(-8.0, 4.9, 8.0), fov: 50, roll: 5 }, { t: .5, pos: V(-12.1, 4.2, 14.0), tgt: V(-8.0, 4.9, 8.0), fov: 50, roll: 5, e: 'out' }]),
+    fx: (R, sc, ta, t) => { fgOnTop(sc, (ctx) => { const g = ctx.createLinearGradient(0, 0, W * .22, 0); g.addColorStop(0, 'rgba(255,246,226,.96)'); g.addColorStop(.45, 'rgba(255,226,170,.5)'); g.addColorStop(1, 'rgba(255,200,130,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W * .22, H); }); }, post: warmPost });
 }
-// ---------------------------------------------------------------- 3.0 locked-off wide: A lies in rubble, pillar foreground
+// ---------------------------------------------------------------- 3.0 locked-off wide: one big pillar in the foreground left, A in the rubble behind it
 {
-  const A = ACT('A', 3.0, 4.0, [['prone', -.6, 9.8, 84, { pitch: 90 }], ['prone', -.6, 9.8, 84, { pitch: 90, t: 3.4 }], ['getup', -.5, 9.9, 80, { t: 3.9 }]]);
-  SHOT(3.0, 4.0, { id: 'locked-wide', room: 'storage', pal: 0, hold: 3, actors: [A], fx: (R, sc) => { sc.add(8.9e5, (ctx) => { const Q = (pts, a) => { const q = RS.cam.poly(pts); if (q) fillFlat(ctx, q, css(PAL.c.deep, a)); }; Q([[2, .01, 8], [14, .01, 8], [14, .01, 50], [-6, .01, 50]], .0); Q([[3.5, .01, 12], [9, .01, 12], [22, .01, 40], [14, .01, 40]], .26); Q([[-10, .01, 20], [-1, .01, 20], [8, .01, 44], [-1, .01, 44]], .18); }); }, cam: () => ({ pos: V(1.9, 1.45, 3.8), tgt: V(-0.9, 1.95, 36.8), fov: 50, roll: 0 }), post: warmPost });
+  const A = ACT('A', 3.0, 4.0, [['prone', -1.2, 8.6, 84, { pitch: 90 }], ['prone', -1.2, 8.6, 84, { pitch: 90, t: 3.4 }], ['getup', -1.1, 8.7, 80, { t: 3.9 }]]);
+  SHOT(3.0, 4.0, { id: 'locked-wide', room: 'storage', pal: 0, hold: 3, actors: [A],
+    fx: (R, sc) => { rubblePile(sc, 2.6, 20, 3.0, 34, 7); rubblePile(sc, -1.0, 8.9, .9, 8, 9);
+      sc.add(8.9e5, (ctx) => { const Q = (pts, a) => { const q = RS.cam.poly(pts); if (q) fillFlat(ctx, q, css(PAL.c.deep, a)); }; Q([[3.5, .01, 12], [9, .01, 12], [22, .01, 40], [14, .01, 40]], .22); });
+      fgOnTop(sc, (ctx) => { const g = ctx.createLinearGradient(0, 0, W * .12, 0); g.addColorStop(0, 'rgba(255,150,80,.85)'); g.addColorStop(1, 'rgba(255,120,60,0)'); ctx.fillStyle = g; ctx.fillRect(0, H * .3, W * .12, H * .3); }); },
+    cam: () => ({ pos: V(1.0, 1.2, 4.6), tgt: V(1.4, 1.55, 30), fov: 52, roll: 0 }), post: warmPost });
 }
-// ---------------------------------------------------------------- 19.0 extreme wide low angle, tiny figures + embers
+// ---------------------------------------------------------------- 19.0 low dutch wide: both fighters large mid-frame, beams slashing across, debris hanging
 {
-  const A = ACT('A', 19, 19.5, [['fly', 3.3, 18.2, 10, { y: 1.8 }], ['leap', 3.45, 18.5, 10, { y: 2.0 }]]);
-  const B = ACT('B', 19, 19.5, [['guard', 3.9, 19.6, 190], ['guard', 3.9, 19.6, 190]]);
-  SHOT(19.0, 19.5, { id: 'cathedral', room: 'hall', pal: 0, hold: 2, actors: [A, B], cam: camTrack([{ t: 19, pos: V(5.4, .5, 7.0), tgt: V(3.4, 3.6, 30), fov: 62, roll: -11 }, { t: 19.5, pos: V(5.2, .55, 7.4), tgt: V(3.4, 3.5, 30), fov: 62, roll: -12, e: 'out' }]),
-    fx: (R, sc, ta, t) => { fgOnTop(sc, (ctx) => embers(ctx, t, { c: [3.4, 2.2, 18.5], r: 2.6, n: 26, s: .1 })); }, post: warmPost });
+  const A = ACT('A', 19, 19.5, [['fly', 3.3, 18.2, 10, { y: 1.9 }], ['leap', 3.45, 18.5, 10, { y: 2.1 }]]);
+  const B = ACT('B', 19, 19.5, [['guard', 4.3, 19.4, 190], ['guard', 4.3, 19.4, 190]]);
+  SHOT(19.0, 19.5, { id: 'cathedral', room: 'hall', pal: 0, hold: 2, actors: [A, B], cam: camTrack([{ t: 19, pos: V(5.9, .45, 11.6), tgt: V(3.6, 2.5, 18.6), fov: 58, roll: -11 }, { t: 19.5, pos: V(5.7, .5, 12.0), tgt: V(3.6, 2.5, 18.6), fov: 58, roll: -12, e: 'out' }]),
+    fx: (R, sc, ta, t) => { floatBoards(sc, t, 18.6, 99, { c: [3.6, 0, 18.4], n: 14, spread: .8, rise: 1.0, seed: 41 }); rubblePile(sc, 1.2, 15.5, 1.8, 18, 5); fgOnTop(sc, (ctx) => embers(ctx, t, { c: [3.4, 2.2, 18.5], r: 2.6, n: 26, s: .1 })); }, post: warmPost });
 }
 // ---------------------------------------------------------------- 29.5-31.0 palette crash: ECU A's eyes lit from below by the red line
 {
-  const A = ACT('A', 29.5, 31, [[P({ eyeO: 1.1, brw: -.45, mth: 0, smile: -.5, gx: .6, hd: [-14, 8, -7] }, POSES.stand), 0, 12, 170], [P({ eyeO: 1.28, brw: -.6, mth: .04, smile: -.6, gx: .7, gy: -.2, hd: [-18, 10, -9] }, POSES.stand), 0, 12, 166, { e: 'out' }]]);
+  const A = ACT('A', 29.5, 31, [[P({ eyeO: .64, squint: .45, brw: -.85, mth: 0, smile: -.7, gx: .6, gy: -.35, hatch: .5, hd: [14, 14, -8] }, POSES.stand), 0, 12, 176], [P({ eyeO: .74, squint: .55, brw: -1, mth: .05, smile: -.8, gx: .7, gy: -.4, hatch: .6, hd: [16, 16, -10] }, POSES.stand), 0, 12, 170, { e: 'out' }]]);
   const hp = (t) => A.skel(t).head;
   SHOT(29.5, 31.0, { id: 'eyes', room: 'hall', pal: 1, hold: 1, world: false, keyL2: [.2, .98], actors: [{ actor: A, opts: { blood: true } }],
-    cam: (t, u) => { const h = hp(t); return { pos: vadd(h, [-.1 - .05 * u, -.07, -.56 + .06 * u]), tgt: vadd(h, [-.012, .006, 0]), fov: 30, roll: -10 + 3 * u }; },
+    cam: (t, u) => { const h = hp(t); return { pos: vadd(h, [-.16 - .05 * u, .035, -.56 + .06 * u]), tgt: vadd(h, [-.01, -.004, 0]), fov: 30, roll: -9 + 3 * u }; },
     fx: (R, sc, ta, t, u) => {
       const h = hp(ta); LIGHT(vadd(h, [.0, -.3, -.25]), RED, 1.1 + .25 * Math.sin(t * 40), .7);
       const y0 = 560 - 80 * u, ang = -.2 + .04 * u;

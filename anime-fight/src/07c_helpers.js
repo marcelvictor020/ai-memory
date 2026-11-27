@@ -50,3 +50,13 @@ function flatWorld(ctx, col, ink, seed, t) { ctx.fillStyle = css(col); ctx.fillR
 function crackWorld(ctx, col, seed, p) { // one-colour world with white cracks spreading from the hit
   ctx.fillStyle = css(col); ctx.fillRect(0, 0, W, H); const r = RNG(seed); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineCap = 'round'; for (let i = 0; i < 26; i++) { let a = r() * TAU, x = W * .55, y = H * .5; const L = 900 * p * r.range(.4, 1); ctx.lineWidth = r.range(1.5, 5) * (1 - i / 40); ctx.beginPath(); ctx.moveTo(x, y); for (let s = 0; s < 14; s++) { a += r.sym(.55); x += Math.cos(a) * L / 14; y += Math.sin(a) * L / 14; ctx.lineTo(x, y); } ctx.stroke(); }
 }
+
+// a mound of broken boards / tatami chunks (static debris pile)
+function rubblePile(sc, cx, cz, rad, n, seed = 3) {
+  const r = RNG(seed), cam = sc.cam;
+  for (let i = 0; i < n; i++) {
+    const a = r() * TAU, d = Math.sqrt(r()) * rad, h = (1 - d / rad) * rad * .5, half = [r.range(.18, .6), r.range(.035, .09), r.range(.1, .3)], pos = [cx + Math.cos(a) * d, .06 + h * r.range(.45, 1), cz + Math.sin(a) * d * .8];
+    const R = m3mul(mAxis(vnorm([r.sym(1), 1, r.sym(1)]), r() * TAU), mEuler(r.sym(.55), 0, r.sym(.45))), z = cam.depth(pos); if (z < .3) continue;
+    sc.add(z, (ctx, zz) => cuboid(ctx, pos, half, R, debrisShade, lwAt(zz, 1.6)));
+  }
+}

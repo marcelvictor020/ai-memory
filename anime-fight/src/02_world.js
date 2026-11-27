@@ -1,7 +1,7 @@
 // World v2: traditional Japanese dojo complex. Rooms (hall, tatami, storage, engawa, shrine) share one coordinate frame so shot cameras stay valid.
 // Everything is projected polygons painted like anime background art: timber grain, shoji lattice glow, polished-floor reflections, cool shadows.
 const HALL = { x0: -25.2, x1: 25.2, z0: -7.2, z1: 61.2, H: 7.2, G: 7.2, WT: .5, PX: [], PZ: [] };
-const LEDGE = { x0: -25.2, x1: -9.0, z0: -7.2, z1: 16.2, top: 4.4 };   // raised kamiza gallery with an open edge (0.0 s leap)
+const LEDGE = { x0: -25.2, x1: -9.0, z0: -7.2, z1: 16.2, top: 3.2 };   // raised kamiza gallery with an open edge (0.0 s leap)
 const KEYL = vnorm([0.80, 0.36, -0.22]);        // toward the key light (face tones)
 const SUN = { dir: vnorm([-0.78, -0.14, -0.34]) }; // direction sunlight travels (floor patches)
 const ROOMS = {
@@ -107,6 +107,13 @@ function plankLines(ctx) { // long boards along z: batched strokes per depth ban
   for (let b = 0; b < bands; b++) { const za = zs[b], zb = zs[b + 1], dep = Math.max(1, cam.depth([0, 0, (za + zb) / 2])); const al = .34 * (1 - clamp(dep / 60)); if (al < .03) continue; ctx.beginPath(); for (let x = cf.x0; x <= cf.x1; x += step) { if (ROOMS[ROOM].ledge && x < LEDGE.x1 && za < LEDGE.z1) continue; const a = cam.project([x, .003, za]), c2 = cam.project([x, .003, zb]); if (!a || !c2) continue; ctx.moveTo(a[0], a[1]); ctx.lineTo(c2[0], c2[1]); } ctx.strokeStyle = css(PAL.c.floorShade, al); ctx.lineWidth = Math.max(.6, 1.4 - dep * .012); ctx.stroke(); }
   // staggered butt joints
   ctx.beginPath(); for (let z = cf.z0; z <= cf.z1; z += 2.7) for (let x = cf.x0 + ((Math.round(z / 2.7) % 2) * step * 3); x <= cf.x1; x += step * 6) { const dep = cam.depth([x, 0, z]); if (dep < 1 || dep > 28) continue; const a = cam.project([x, .003, z]), c2 = cam.project([x + step, .003, z]); if (a && c2) { ctx.moveTo(a[0], a[1]); ctx.lineTo(c2[0], c2[1]); } } ctx.strokeStyle = css(PAL.c.floorShade, .3); ctx.lineWidth = 1; ctx.stroke();
+}
+function ledgePlanks(ctx) { // boards + butt joints on the raised gallery top
+  const cam = RS.cam, L = LEDGE, y = L.top + .004; ctx.save(); ctx.beginPath();
+  for (let x = L.x0; x <= L.x1 + .01; x += .45) for (let z = L.z0; z < L.z1; z += 2) { const a = cam.project([x, y, z]), b = cam.project([x, y, Math.min(L.z1, z + 2)]); if (a && b && a[2] > .5) { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } }
+  ctx.strokeStyle = css(PAL.c.floorShade, .34); ctx.lineWidth = 1.3; ctx.stroke(); ctx.beginPath();
+  for (let z = L.z0 + 1; z < L.z1; z += 2.7) for (let x = L.x0 + ((Math.round(z / 2.7) % 2) * 1.35); x < L.x1; x += 2.7) { const a = cam.project([x, y, z]), b = cam.project([x + .45, y, z]); if (a && b && a[2] > .5) { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } }
+  ctx.strokeStyle = css(PAL.c.floorShade, .3); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
 }
 function tatamiLines(ctx) {
   const cam = RS.cam, cf = HALL; ctx.beginPath();
@@ -243,7 +250,7 @@ function queueWorld(sc, opts = {}) {
   const wallBox = (n, dep, cc) => litAdd(faceTone('wall', n, dep, n[1] > .5 ? .5 : 0), cc, n); for (const w of WORLD.walls) addBox(w, wallBox, 1.6);
   for (const r of WORLD.rubble) addBox(r, rubShade, 1.4);
   const woodShade = (n, dep, cc) => litAdd(fogC(n[1] > .5 ? PAL.c.wood : vdot(n, KEYL) > .2 ? cmix(PAL.c.wood, PAL.c.woodDark, .35) : PAL.c.woodDark, dep), cc, n); for (const r of WORLD.pallets) addBox(r, woodShade, 1.3); for (const r of WORLD.planks) addBox(r, woodShade, 1.1);
-  if (ROOMS[ROOM].ledge) { const L = LEDGE, c = [(L.x0 + L.x1) / 2, L.top / 2, (L.z0 + L.z1) / 2], h = [(L.x1 - L.x0) / 2, L.top / 2, (L.z1 - L.z0) / 2], z = cam.depth(c); sc.add(Math.min(z, 1e5) + 6, (ctx, zz) => cuboid(ctx, c, h, null, (n, dep, cc) => { const top = n[1] > .5; return litAdd(fogC(top ? cmix(PAL.c.tatami, PAL.c.floorLit, .4) : cmix(PAL.c.pillMid, PAL.c.pillLit, .3), dep, top ? .7 : 1), cc, n); }, 2.6)); }
+  if (ROOMS[ROOM].ledge) { const L = LEDGE, c = [(L.x0 + L.x1) / 2, L.top / 2, (L.z0 + L.z1) / 2], h = [(L.x1 - L.x0) / 2, L.top / 2, (L.z1 - L.z0) / 2], z = cam.depth(c); sc.add(Math.min(z, 1e5) + 6, (ctx, zz) => { cuboid(ctx, c, h, null, (n, dep, cc) => { const top = n[1] > .5; return litAdd(fogC(top ? cmix(PAL.c.tatami, PAL.c.floorLit, .4) : cmix(PAL.c.pillMid, PAL.c.pillLit, .3), dep, top ? .7 : 1), cc, n); }, 2.6); ledgePlanks(ctx); }); }
   for (const o of WORLD.props) { const p = [o.x, o.y || 1.2, o.z], z = cam.depth(p); if (z < -1 || z > 90) continue; if (o.t === 'lantern') sc.add(z, (ctx, zz) => lantern(ctx, [o.x, o.y, o.z], zz)); else if (o.t === 'scroll') sc.add(z + .2, (ctx, zz) => scrollProp(ctx, o, zz)); else if (o.t === 'rack') rackProp(sc, o); else if (o.t === 'drum') drumProp(sc, o); else if (o.t === 'dais') daisProp(sc, o); else if (o.t === 'candle') sc.add(z, (ctx, zz) => candleProp(ctx, o, zz)); }
   if (RS.rays > 0 && PAL.k < .6) queueRays(sc); if (RS.dust > 0) queueDust(sc);
 }

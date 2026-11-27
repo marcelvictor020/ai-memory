@@ -33,7 +33,7 @@ function drawTorso(c) {
   ctx.save(); clipPoly(ctx, poly);
   if (who === 'A') {
     if (fr > .04) {
-      const q = [FP_(-.052, .17, .1), FP_(.052, .17, .1), FP_(.09, .02, .118), FP_(.072, -.2, .118), FP_(-.072, -.2, .118), FP_(-.09, .02, .118)];
+      const q = [FP_(-.04, .17, .1), FP_(.04, .17, .1), FP_(.074, .02, .118), FP_(.06, -.2, .118), FP_(-.06, -.2, .118), FP_(-.074, .02, .118)];
       if (q.every(Boolean)) { const tp = smoothClosed(q.flatMap((v) => [v[0], v[1]]), 1); shade(c, tp, M.tee, { m: m * .5, lw: c.lw * .9 }); const ls = (a, b, cc) => [a, b, cc].map((v) => [v[0], v[1]]); inkLine(ctx, ls(q[0], q[5], q[4]), c.lw * 1.5, c.lw * .5, c.line, 0, 1); inkLine(ctx, ls(q[1], q[2], q[3]), c.lw * 1.5, c.lw * .5, c.line, 0, 1); }
     } else if (fr < -.04) { const a = FP_(0, .17, -.11), b = FP_(0, -.2, -.12); if (a && b) inkLine(ctx, [[a[0], a[1]], [b[0], b[1]]], c.lw * 1.2, c.lw * .5, foldCol, 0, 0); const y1 = FP_(-.15, .1, -.1), y2 = FP_(0, .06, -.115), y3 = FP_(.15, .1, -.1); if (y1 && y2 && y3) inkLine(ctx, [y1, y2, y3].map((v) => [v[0], v[1]]), c.lw * 1.1, c.lw * .4, foldCol, 0, 1); }
     foldLines(c, FP_, -.04, 2, amt, css(coreTone(alb, c.LC), .55), c.lw * .9);

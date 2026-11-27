@@ -17,8 +17,12 @@ const rawTone = (alb, kind) => {
 // strong coloured energy light lifts the BASE tone toward the tinted lit tone (cyan-lit jacket reads against black)
 const T = (alb, kind, LC) => {
   const t = rawTone(alb, kind);
-  if (kind === 'base' && LC.best > .15) return cmix(t, cadd(rawTone(alb, 'lit'), LC.add), clamp(LC.best * .85));
-  return kind === 'lit' || kind === 'high' ? cadd(t, LC.add) : t;
+  if (LC.best > .15 && (kind === 'base' || kind === 'lit' || kind === 'high')) { // coloured key light: push the albedo toward the light colour, scaled by how bright the albedo is (dark cloth/hair stay dark)
+    const lt = rawTone(alb, 'lit'), lum = (lt[0] * .3 + lt[1] * .59 + lt[2] * .11) / 255, tint = cmul(LC.rim, clamp(.18 + lum * 1.05, 0, 1) * (kind === 'high' ? 1 : .9));
+    const lit = cadd(kind === 'base' ? lt : t, LC.add, kind === 'base' ? 1 : .6);
+    return kind === 'base' ? cmix(t, cmix(lit, tint, clamp(LC.best * .5, 0, .62)), clamp(LC.best * .88)) : cmix(lit, tint, clamp(LC.best * .3, 0, .5));
+  }
+  return t;
 };
 const coreTone = (alb, LC) => cmul(rawTone(alb, 'shadow'), .62);
 function charLight(cenWorld) {
@@ -51,7 +55,7 @@ function shade(c, poly, alb, o = {}) {
   pathFlat(ctx, poly); ctx.fillStyle = o.base || css(T(alb, 'base', c.LC)); ctx.fill();
   crescent(ctx, poly, L[0] * m * .62, L[1] * m * .62, o.shade || css(T(alb, 'shadow', c.LC)));
   crescent(ctx, poly, L[0] * m * .26, L[1] * m * .26, css(coreTone(alb, c.LC), .7));
-  if (c.LC.best > 0 || PAL.k < .5) crescent(ctx, poly, -L[0] * Math.max(1, m * .17), -L[1] * Math.max(1, m * .17), css(cadd(T(alb, 'high', c.LC), c.LC.rim, .3), c.LC.rimA * (o.rim === undefined ? 1 : o.rim)));
+  if (c.LC.best > 0 || PAL.k < .5) { const hb = T(alb, 'base', c.LC), lumB = (hb[0] * .3 + hb[1] * .59 + hb[2] * .11) / 255, rk = .3 + .42 * clamp(1 - lumB * 2.6); crescent(ctx, poly, -L[0] * Math.max(1, m * .17), -L[1] * Math.max(1, m * .17), css(cadd(T(alb, 'high', c.LC), c.LC.rim, rk), clamp(c.LC.rimA * (o.rim === undefined ? 1 : o.rim) * (1 + .35 * clamp(1 - lumB * 2.6)), 0, 1))); }
   if (o.hatch && m > 10) { ctx.save(); clipPoly(ctx, poly); ctx.beginPath(); const bb = bbox(poly); ctx.rect(bb[0] - 30, bb[1] - 30, bb[2] - bb[0] + 60, bb[3] - bb[1] + 60); ctx.moveTo(poly[0] + L[0] * m * .62, poly[1] + L[1] * m * .62); for (let i = 2; i < poly.length; i += 2) ctx.lineTo(poly[i] + L[0] * m * .62, poly[i + 1] + L[1] * m * .62); ctx.closePath(); ctx.clip('evenodd'); hatchBox(ctx, bb, Math.atan2(L[1], L[0]) + 1.1, Math.max(3, m * .28), Math.max(.7, m * .05), css(coreTone(alb, c.LC), .55), 1, 7); ctx.restore(); }
   if (o.lw !== 0) inkRing(ctx, poly, (o.lw || c.lw) * .85, L, { k: 1.15 });
 }
@@ -106,7 +110,7 @@ function chainPoly(q0, rr0) { // q: screen nodes, rr: px radii -> smooth polygon
   return smoothClosed(p, 1);
 }
 function drawHand(c, side, scaleK = 1, tint) {
-  const sk = c.sk, S = c.S * scaleK * (sk.spec.handS || 1) * 1.2, hf = side < 0 ? sk.handL : sk.handR, W0 = side < 0 ? sk.wrL : sk.wrR, pose = sk.pose;
+  const sk = c.sk, S = c.S * scaleK * (sk.spec.handS || 1) * 1.34, hf = side < 0 ? sk.handL : sk.handR, W0 = side < 0 ? sk.wrL : sk.wrR, pose = sk.pose;
   const g = side < 0 ? pose.gL : pose.gR, hs = side < 0 ? (pose.hsL === undefined ? -1 : pose.hsL) : (pose.hsR === undefined ? -1 : pose.hsR);
   const f = hf.dir, n = hf.n, t = hf.thumb, alb = tint || c.M.skin, hp = handParams(g, hs); if (c.cam.depth(W0) < .1) return;
   const Pw = (a, b, cn) => vadd(vadd(vmul(f, a * S), vmul(t, b * S)), vadd(vmul(n, cn * S), W0));
@@ -177,15 +181,15 @@ function drawActorNow(ctx, actor, sk, prev, o) {
     const hip = side < 0 ? sk.hipJL : sk.hipJR, kn = side < 0 ? sk.knL : sk.knR, an = side < 0 ? sk.anL : sk.anR, ft = side < 0 ? sk.footL : sk.footR;
     const ph = prev && (side < 0 ? [prev.hipJL, prev.knL, prev.anL] : [prev.hipJR, prev.knR, prev.anR]); const wide = who === 'C' ? 1.55 : who === 'B' ? .88 : 1;
     const fwdW = m3v(sk.Rpw, [0, 0, 1]);
-    add(D(kn) - .02, () => { if (who === 'C') pleats(c, hip, kn, .09 * wide, .066 * wide); limb(c, hip, kn, .09 * wide, .066 * wide, legCol, { prevA: ph && ph[0], prevB: ph && ph[1], bdir: fwdW, bulge: .1, bat: .35, fold: who === 'C' ? null : { at: .88, amt: bendAmt(hip, kn, an), n: 3 } }); });
-    add(D(an) - .04, () => { limb(c, kn, an, .064 * wide, who === 'C' ? .09 : .046, legCol, { prevA: ph && ph[1], prevB: ph && ph[2], bdir: vmul(fwdW, -1), bulge: .2, bat: .3 }); if (who === 'C') drawShoe(c, side, ft, an, M.sandal, null, false, .9); else drawShoe(c, side, ft, an, M.shoe, who === 'A' ? M.sole : null, true, who === 'B' ? 1.06 : 1); });
+    add(D(kn) - .02, () => { if (who === 'C') pleats(c, hip, kn, .1 * wide, .072 * wide); limb(c, hip, kn, .1 * wide, .072 * wide, legCol, { prevA: ph && ph[0], prevB: ph && ph[1], bdir: fwdW, bulge: .1, bat: .35, fold: who === 'C' ? null : { at: .88, amt: bendAmt(hip, kn, an), n: 3 } }); });
+    add(D(an) - .04, () => { limb(c, kn, an, .07 * wide, who === 'C' ? .09 : .05, legCol, { prevA: ph && ph[1], prevB: ph && ph[2], bdir: vmul(fwdW, -1), bulge: .2, bat: .3 }); if (who === 'C') drawShoe(c, side, ft, an, M.sandal, null, false, .9); else drawShoe(c, side, ft, an, M.shoe, who === 'A' ? M.sole : null, true, who === 'B' ? 1.16 : 1.12); });
   }
   add(D(sk.chest) + .1, () => drawTorso(c));
   for (const side of [-1, 1]) {
     const sh = side < 0 ? sk.shL : sk.shR, el = side < 0 ? sk.elL : sk.elR, wr = side < 0 ? sk.wrL : sk.wrR, ps = prev && (side < 0 ? [prev.shL, prev.elL, prev.wrL] : [prev.shR, prev.elR, prev.wrR]);
     const sleeve = who === 'A' ? M.jacketDk : who === 'B' ? M.shirt : M.haoriRed, sz = who === 'B' ? 1.0 : who === 'C' ? 1.45 : 1.02, out = m3v(sk.Rcw, [side, 0, 0]);
-    add(D(el) - .02, () => { limb(c, sh, el, .058 * sz, .047 * sz, sleeve, { prevA: ps && ps[0], prevB: ps && ps[1], bdir: out, bulge: .12, bat: .35, fold: { at: .9, amt: bendAmt(sh, el, wr), n: 3 } }); if (who === 'A') stripes(c, sh, el, .058); });
-    add(D(wr) - .03, () => { limb(c, el, wr, .047 * sz, who === 'C' ? .072 : .035 * sz, sleeve, { prevA: ps && ps[1], prevB: ps && ps[2], bdir: vmul(out, -1), bulge: .18, bat: .22 }); if (who === 'A') stripes(c, el, wr, .047); if (who === 'C') cuff(c, el, wr); if (who === 'B') cuffFlow(c, el, wr, prev && (side < 0 ? prev.wrL : prev.wrR)); drawHand(c, side, who === 'C' ? .95 : 1); });
+    add(D(el) - .02, () => { limb(c, sh, el, .065 * sz, .051 * sz, sleeve, { prevA: ps && ps[0], prevB: ps && ps[1], bdir: out, bulge: .12, bat: .35, fold: { at: .9, amt: bendAmt(sh, el, wr), n: 3 } }); if (who === 'A') stripes(c, sh, el, .065); });
+    add(D(wr) - .03, () => { limb(c, el, wr, .051 * sz, who === 'C' ? .072 : .039 * sz, sleeve, { prevA: ps && ps[1], prevB: ps && ps[2], bdir: vmul(out, -1), bulge: .18, bat: .22 }); if (who === 'A') stripes(c, el, wr, .051); if (who === 'C') cuff(c, el, wr); if (who === 'B') cuffFlow(c, el, wr, prev && (side < 0 ? prev.wrL : prev.wrR)); drawHand(c, side, who === 'C' ? .95 : 1); });
   }
   if (who !== 'A') add(D(sk.chest) + .3, () => drawHairBehind(c, o));
   add(Math.min(D(sk.head), D(sk.chest)) - .15, () => drawHeadGroup(c, o));
@@ -196,7 +200,7 @@ function drawActorNow(ctx, actor, sk, prev, o) {
   if (!o.noOutline) {
     const sc2 = SY.getContext('2d'); sc2.setTransform(1, 0, 0, 1, 0, 0); sc2.globalCompositeOperation = 'source-over'; sc2.clearRect(bx, by, bw, bh); sc2.drawImage(LY, bx, by, bw, bh, bx, by, bw, bh);
     sc2.globalCompositeOperation = 'source-in'; sc2.fillStyle = PAL.s.line; sc2.fillRect(bx, by, bw, bh); sc2.globalCompositeOperation = 'source-over';
-    const R = clamp(c.k * .0125, 1.6, 6.5), L = c.LC.L, N = 10;
+    const R = clamp(c.k * .0155, 1.8, 8), L = c.LC.L, N = 10;
     for (let i = 0; i < N; i++) { const a = i / N * TAU, dx = Math.cos(a), dy = Math.sin(a), sh = Math.max(0, -(dx * L[0] + dy * L[1])), r = R * (.7 + .85 * sh); ctx.drawImage(SY, bx, by, bw, bh, bx + dx * r, by + dy * r, bw, bh); }
   }
   ctx.drawImage(LY, bx, by, bw, bh, bx, by, bw, bh);
