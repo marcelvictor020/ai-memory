@@ -1,7 +1,7 @@
 // Model sheets: per character a face/expression sheet, hand poses and full-body poses, rendered from the test cards and composed with PIL.
 //   node tools/modelsheet.mjs --out review          (needs python3 + Pillow for the composition step)
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('playwright')); }
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const out = resolve(arg('out', join(root, 'review'))), raw = join(out, 'raw'); mkdirSync(raw, { recursive: true });
+const out = resolve(arg('out', join(root, 'review'))), raw = join(out, '.raw'); mkdirSync(raw, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
 const jobs = [];
 for (const w of ['A', 'B', 'C']) {
@@ -32,4 +32,4 @@ for (const [q, list] of Object.entries(byQuery)) {
 }
 await browser.close();
 const r = spawnSync('python3', ['-I', join(root, 'tools', 'modelsheet.py'), raw, out], { stdio: 'inherit' });
-if (r.status !== 0) console.log('(composition step failed: run python3 tools/modelsheet.py <raw> <out>)');
+if (r.status !== 0) console.log('(composition step failed: run python3 tools/modelsheet.py <raw> <out>)'); else rmSync(raw, { recursive: true, force: true });

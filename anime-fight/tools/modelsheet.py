@@ -27,5 +27,5 @@ for w in 'ABC':
     for i, h in enumerate(HS):
         im = load(f'hand_{w}_{h}').crop((260, 170, 940, 720)).resize((296, 240), Image.LANCZOS)
         S.paste(im, (1010 + (i % 3) * 298, 418 + (i // 3) * 242))
-    S.save(os.path.join(out, f'model_sheet_{w}.png'))
-    print('wrote', os.path.join(out, f'model_sheet_{w}.png'))
+    S.save(os.path.join(out, f'model_sheet_{w}.jpg'), quality=90, optimize=True)
+    print('wrote', os.path.join(out, f'model_sheet_{w}.jpg'))

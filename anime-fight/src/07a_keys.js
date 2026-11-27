@@ -34,7 +34,7 @@ const nightPost = (p, t, u, lt) => { p.bloom = .6; p.vig = .5; p.grain = .06; p.
   SHOT(29.5, 31.0, { id: 'eyes', room: 'hall', pal: 1, hold: 1, world: false, keyL2: [.2, .98], actors: [{ actor: A, opts: { blood: true } }],
     cam: (t, u) => { const h = hp(t); return { pos: vadd(h, [-.16 - .05 * u, .035, -.56 + .06 * u]), tgt: vadd(h, [-.01, -.004, 0]), fov: 30, roll: -9 + 3 * u }; },
     fx: (R, sc, ta, t, u) => {
-      const h = hp(ta); LIGHT(vadd(h, [.0, -.3, -.25]), RED, 1.1 + .25 * Math.sin(t * 40), .7);
+      const h = hp(ta); LIGHT(vadd(h, [.0, -.3, -.25]), RED, 1.1 + .25 * Math.sin(t * 40), .7, 1);
       const y0 = 560 - 80 * u, ang = -.2 + .04 * u;
       fgOnTop(sc, (ctx) => { ctx.save(); ctx.translate(640, y0); ctx.rotate(ang); const g = ctx.createLinearGradient(0, -22, 0, 22); g.addColorStop(0, css(RED, 0)); g.addColorStop(.35, css(RED, .8)); g.addColorStop(.5, 'rgba(255,240,235,1)'); g.addColorStop(.65, css(RED, .8)); g.addColorStop(1, css(RED, 0));
         ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(-900, -22, 1800, 44); ctx.fillStyle = css(RED, .2); ctx.fillRect(-900, -60, 1800, 120);
@@ -66,7 +66,17 @@ const nightPost = (p, t, u, lt) => { p.bloom = .6; p.vig = .5; p.grain = .06; p.
     cam: () => ({ pos: V(0, 2.9, 20.0), tgt: V(0, 0, 20.0), fov: 44, roll: 0 }),
     fx: (R, sc, ta, t) => {
       sc.add(9e5, (ctx) => { const q = RS.cam.poly([[-3.4, .004, 16], [-1.9, .004, 16], [-.5, .004, 24], [-2.4, .004, 24]]); if (q) fillFlat(ctx, q, css(PAL.c.floorShade, .5)); });
-      for (const b of blocks) { const z = RS.cam.depth(b.c); sc.add(z, (ctx, zz) => cuboid(ctx, b.c, b.h, mRY(b.yaw), debrisShade, 2.0)); }
+      for (const b of blocks) { // hard cast shadow (sun low from the left) then the block
+        const R = mRY(b.yaw), pts = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = m3v(R, [sx * b.h[0], 0, sz * b.h[2]]), g = [b.c[0] + w[0], .004, b.c[2] + w[2]]; pts.push(g, [g[0] + b.h[1] * 3.2, .004, g[2] - b.h[1] * 1.5]); }
+        const sp = pts.map((p) => RS.cam.project(p)).filter(Boolean).map((q) => [q[0], q[1]]); if (sp.length > 3) sc.add(8.5e5, (ctx) => fillFlat(ctx, hull2(sp), css(PAL.c.floorShade, .55)));
+        const z = RS.cam.depth(b.c); sc.add(z, (ctx, zz) => cuboid(ctx, b.c, b.h, R, debrisShade, 2.0)); }
+      fgOnTop(sc, (ctx) => { // A's hair mass looming at the bottom-right corner (out-of-focus foreground, like the reference)
+        const r = RNG(52), n = 15; ctx.save(); ctx.translate(0, 0);
+        for (let i = 0; i < n; i++) { const x0 = W * (.6 + i * .029) + r.sym(8), h = 150 + r() * 120 + Math.sin(i * 1.7) * 30, w0 = 40 + r() * 36, lean = -26 + i * 3.4 + r.sym(14), sw = Math.sin(t * 1.2 + i) * 4;
+          const g = ctx.createLinearGradient(0, H - h, 0, H + 10); g.addColorStop(0, '#9A6A48'); g.addColorStop(.45, '#6E4630'); g.addColorStop(1, '#3E261C');
+          ctx.beginPath(); ctx.moveTo(x0 - w0 * .5, H + 14); ctx.quadraticCurveTo(x0 - w0 * .35 + lean * .3, H - h * .55, x0 + lean + sw, H - h); ctx.quadraticCurveTo(x0 + w0 * .45 + lean * .4, H - h * .5, x0 + w0 * .55, H + 14); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1E120E'; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x0 - w0 * .1, H + 6); ctx.quadraticCurveTo(x0 + lean * .25, H - h * .5, x0 + lean * .9 + sw, H - h * .86); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(226,170,120,.55)'; ctx.stroke(); }
+        ctx.restore(); });
       fgOnTop(sc, (ctx) => { for (let k = 0; k < 2; k++) { const pts = []; for (let i = 0; i < 14; i++) { const u = i / 13; pts.push([-2.0 + u * 4.0 + Math.sin(u * 5 + k * 2 + t * 2) * .3, .05 + Math.sin(u * 3 + k) * .03, 19.4 + k * .7 + Math.sin(u * 4 + k * 1.7 + t) * .4]); } thread(ctx, pts, { w: .22, a: .5, t, seed: k, jit: 0 }); } });
     }, post: warmPost });
 }

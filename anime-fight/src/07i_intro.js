@@ -62,7 +62,7 @@ function paintFinish(ctx, t, kind) {
 }
 function exteriorPaint(ctx, kind, t, u) {
   skyPaint(ctx, t);
-  if (kind === 'wide') { const px = -u * 70, zoom = 1 + u * .06; ctx.save(); ctx.translate(W / 2, H * .6); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H * .6);
+  if (kind === 'wide') { const px = -u * 190, zoom = 1 + u * .13; ctx.save(); ctx.translate(W / 2, H * .6); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H * .6);
     mountainLayer(ctx, H * .56, 90, '#8FA6C4', 3, px * .2, .8); mountainLayer(ctx, H * .6, 70, '#7690B0', 5, px * .35); treeMass(ctx, W * .15 + px * .4, H * .58, 130, MAPLE, 7, false); treeMass(ctx, W * .88 + px * .4, H * .6, 150, GINKGO, 8, false);
     const gy = H * .68; ctx.fillStyle = '#D8B260'; ctx.fillRect(-50, gy - 6, W + 100, H); const g = ctx.createLinearGradient(0, gy, 0, H); g.addColorStop(0, '#D8B260'); g.addColorStop(1, '#8A6A2A'); ctx.fillStyle = g; ctx.fillRect(-50, gy, W + 100, H);
     dojoFacade(ctx, W * .56 + px * .8, gy, 560, 250, true); gatePaint(ctx, W * .26 + px * .9, gy + 4, 220, 160); ctx.fillStyle = '#EFE6D2'; ctx.fillRect(W * .26 + px * .9 + 120, gy - 54, 330, 54); ctx.fillStyle = '#4A3226'; ctx.fillRect(W * .26 + px * .9 + 120, gy - 60, 330, 8);
@@ -83,7 +83,7 @@ function exteriorPaint(ctx, kind, t, u) {
     ctx.fillStyle = '#4A3226'; ctx.fillRect(W * .26, H * .12, W * .48, H * .06); ctx.fillRect(W * .24, H * .1, W * .52, H * .03); ctx.fillStyle = '#F7EDD4'; ctx.fillRect(0, 0, W * .26, H); ctx.fillRect(W * .74, 0, W * .26, H);
     ctx.strokeStyle = '#5A3E2E'; ctx.lineWidth = 3; for (let i = 0; i < 6; i++) { ctx.strokeRect(i * W * .04 + 8, 30, W * .035, H - 60); ctx.strokeRect(W - (i + 1) * W * .04 - 8, 30, W * .035, H - 60); }
     ctx.restore(); }
-  paintFinish(ctx, t, kind); leafStorm(ctx, t, 38, 1.2); leafStorm(ctx, t, 10, 3.6);
+  paintFinish(ctx, t, kind); leafStorm(ctx, t, 46, 1.4); leafStorm(ctx, t, 14, 3.8);
 }
 // 2.5D door push: a painted timber gate (frame, lintel, plaster wall, two studded leaves) slides open and blows past the lens, revealing the real 3D hall behind it
 function doorPush(ctx, u) {
