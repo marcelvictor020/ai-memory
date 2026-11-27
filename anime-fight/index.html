@@ -1291,6 +1291,12 @@ function drawTorso(c) {
     const obi = hullRings(c, [{ c: vadd(sk.waist, m3v(sk.Rcw, [0, -.03 * S, 0])), R: sk.Rcw, a: .187, b: .15, y: 0 }, { c: vadd(sk.waist, m3v(sk.Rcw, [0, -.1 * S, 0])), R: sk.Rpw, a: .193, b: .156, y: 0 }]); if (obi) shade(c, smoothClosed(obi, 1), M.sash, { m: m * .35, lw: c.lw * .9 });
     foldLines(c, FP_, .1, 3, amt, foldCol, c.lw * 1.3);
   }
+  { // drape shadows: hard-edged wedges of core shadow on the side of the cloth facing away from the light (front: armpit-to-waist fold + belly crease; back: shoulder-blade diagonal)
+    const a0 = P3(c, sk.chest), b0 = P3(c, vadd(sk.chest, m3v(sk.Rcw, [.2 * S, 0, 0]))), litX = a0 && b0 ? (Math.sign((b0[0] - a0[0]) * c.LC.L[0] + (b0[1] - a0[1]) * c.LC.L[1]) || 1) : 1, sx = -litX, ca = who === 'B' ? .3 : .38;
+    const wedge = (pts, al) => { const q = pts.map(([x, y, z]) => FP_(x, y, z)); if (q.every(Boolean)) fillFlat(ctx, q.flatMap((v) => [v[0], v[1]]), css(coreTone(alb, c.LC), al)); };
+    if (fr > .04) { wedge([[sx * .23, .14, .1], [sx * .1, -.02, .118], [sx * .13, -.24, .118], [sx * .25, -.24, .1]], ca); wedge([[sx * .04, -.04, .12], [sx * .02, -.24, .12], [sx * .1, -.24, .12]], ca * .7); }
+    else if (fr < -.04) { wedge([[sx * .24, .16, -.1], [sx * .0, .02, -.118], [sx * .08, -.24, -.118], [sx * .24, -.24, -.1]], ca); wedge([[-sx * .16, .12, -.1], [-sx * .05, -.06, -.118], [-sx * .18, -.24, -.1]], ca * .55); }
+  }
   ctx.restore();
   // collar with thickness
   const cc = vadd(sk.shLine, m3v(sk.Rcw, [0, .035 * S, 0]));
