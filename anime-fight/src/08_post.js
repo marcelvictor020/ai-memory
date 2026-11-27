@@ -23,14 +23,17 @@ const Post = {
     }`;
     const bright = hdr + `uniform sampler2D uT; uniform float uTh; void main(){ vec3 c=texture(uT,vUV).rgb; float l=dot(c,vec3(.3,.55,.15)); float k=smoothstep(uTh,uTh+.35,l); o=vec4(c*k,1.); }`;
     const blur = hdr + `uniform sampler2D uT; uniform vec2 uStep; void main(){ vec3 s=texture(uT,vUV).rgb*.227027; vec2 d=uStep; s+=(texture(uT,vUV+d*1.3846).rgb+texture(uT,vUV-d*1.3846).rgb)*.3162162; s+=(texture(uT,vUV+d*3.2308).rgb+texture(uT,vUV-d*3.2308).rgb)*.0702703; o=vec4(s,1.); }`;
-    const fin = hdr + `uniform sampler2D uC,uB1,uB2; uniform vec2 uRes; uniform float uBloom,uCA,uVig,uGrain,uTime,uInvert,uDuo,uContrast; uniform vec4 uFlash; uniform vec3 uDuoA,uDuoB,uTint; uniform float uDuoTh;
+    const fin = hdr + `uniform sampler2D uC,uB1,uB2; uniform vec2 uRes; uniform float uBloom,uCA,uVig,uGrain,uTime,uInvert,uDuo,uContrast,uPaint; uniform vec4 uFlash; uniform vec3 uDuoA,uDuoB,uTint; uniform float uDuoTh;
     float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uTime*17.13)*43758.5453); }
+    float hs(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y); }
     void main(){
       vec2 c=vUV-.5; float r2=dot(c,c);
       vec2 ca = c*uCA*(0.4+r2*3.0); vec3 col;
       col.r = texture(uC, vUV+ca).r; col.g = texture(uC, vUV).g; col.b = texture(uC, vUV-ca).b;
       vec3 bl = texture(uB1,vUV).rgb*.75 + texture(uB2,vUV).rgb*.55; col += bl*uBloom;
       col = (col-.5)*uContrast+.5; col *= uTint;
+      float paper = vn(vUV*vec2(5.,3.2))*.45 + vn(vUV*vec2(24.,8.))*.3 + vn(vUV*vec2(110.,13.))*.25; col *= 1. + (paper-.5)*uPaint; // static painted-paper / brush-streak modulation
       col *= 1.-uVig*smoothstep(.12,.62,r2*1.5);
       float g=h(vUV*uRes)-.5; col += g*uGrain*(1.-clamp(dot(col,vec3(.33)),0.,1.)*.5);
       if(uDuo>.5){ float l=dot(col,vec3(.3,.55,.15)); col = mix(uDuoA,uDuoB,step(uDuoTh,l)); }
@@ -77,7 +80,7 @@ const Post = {
     // 3) final
     pg = this.P.fin; gl.useProgram(pg.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
     bind(0, this.tC); bind(1, this.q[0].a); bind(2, this.q[1].a); gl.uniform1i(pg.u.uC, 0); gl.uniform1i(pg.u.uB1, 1); gl.uniform1i(pg.u.uB2, 2);
-    U(pg, 'uRes', W, H); U(pg, 'uBloom', bl > .001 ? bl : 0); U(pg, 'uCA', p.ca || .0012); U(pg, 'uVig', p.vig === undefined ? .35 : p.vig); U(pg, 'uGrain', p.grain === undefined ? .055 : p.grain); U(pg, 'uTime', fract(RS.t * 1.7) + .01);
+    U(pg, 'uRes', W, H); U(pg, 'uBloom', bl > .001 ? bl : 0); U(pg, 'uCA', p.ca || .0012); U(pg, 'uVig', p.vig === undefined ? .35 : p.vig); U(pg, 'uGrain', p.grain === undefined ? .055 : p.grain); U(pg, 'uPaint', p.paint === undefined ? .12 : p.paint); U(pg, 'uTime', fract(RS.t * 1.7) + .01);
     U(pg, 'uInvert', p.invert || 0); U(pg, 'uContrast', p.contrast || 1.06); const tint = p.tint || [1, 1, 1]; U(pg, 'uTint', tint[0], tint[1], tint[2]);
     const fl = p.flash || [1, 1, 1, 0]; U(pg, 'uFlash', fl[0], fl[1], fl[2], fl[3]);
     const du = p.duo; U(pg, 'uDuo', du ? 1 : 0); if (du) { U(pg, 'uDuoA', ...du.a); U(pg, 'uDuoB', ...du.b); U(pg, 'uDuoTh', du.th === undefined ? .45 : du.th); }

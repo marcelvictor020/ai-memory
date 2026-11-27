@@ -5,10 +5,10 @@ const nightPost = (p, t, u, lt) => { p.bloom = .6; p.vig = .5; p.grain = .06; p.
 
 // ---------------------------------------------------------------- 0.0 low wide: A leaps over the gallery edge (big in the air), B small on the ledge; hot doorway glow at the left
 {
-  const A = ACT('A', 0, .5, [['bound', -6.6, 8.6, -48, { y: 4.9 }], ['fly', -5.9, 6.9, -34, { y: 4.3, e: 'out' }]]);
-  const B = ACT('B', 0, .5, [['guard', -9.7, 8.9, 64, { y: 3.2 }], ['guard', -9.7, 8.8, 64, { y: 3.2 }]]);
+  const A = ACT('A', 0, .5, [['bound', -6.6, 8.6, -48, { y: 4.0 }], ['fly', -5.9, 6.9, -34, { y: 3.5, e: 'out' }]]);
+  const B = ACT('B', 0, .5, [['guard', -9.7, 8.9, 64, { y: 2.4 }], ['guard', -9.7, 8.8, 64, { y: 2.4 }]]);
   SHOT(0.0, 0.5, { id: 'ledge-leap', room: 'hall', pal: 0, keyL2: [-.78, -.5], hold: 2, actors: [A, B],
-    cam: camTrack([{ t: 0, pos: V(-12.4, 4.2, 14.6), tgt: V(-8.0, 4.9, 8.0), fov: 50, roll: 5 }, { t: .5, pos: V(-12.1, 4.2, 14.0), tgt: V(-8.0, 4.9, 8.0), fov: 50, roll: 5, e: 'out' }]),
+    cam: camTrack([{ t: 0, pos: V(-12.4, 3.4, 14.6), tgt: V(-8.0, 4.1, 8.0), fov: 50, roll: 5 }, { t: .5, pos: V(-12.1, 3.4, 14.0), tgt: V(-8.0, 4.1, 8.0), fov: 50, roll: 5, e: 'out' }]),
     fx: (R, sc, ta, t) => { fgOnTop(sc, (ctx) => { const g = ctx.createLinearGradient(0, 0, W * .22, 0); g.addColorStop(0, 'rgba(255,246,226,.96)'); g.addColorStop(.45, 'rgba(255,226,170,.5)'); g.addColorStop(1, 'rgba(255,200,130,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W * .22, H); }); }, post: warmPost });
 }
 // ---------------------------------------------------------------- 3.0 locked-off wide: one big pillar in the foreground left, A in the rubble behind it

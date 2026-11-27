@@ -1,7 +1,7 @@
 // World v2: traditional Japanese dojo complex. Rooms (hall, tatami, storage, engawa, shrine) share one coordinate frame so shot cameras stay valid.
 // Everything is projected polygons painted like anime background art: timber grain, shoji lattice glow, polished-floor reflections, cool shadows.
 const HALL = { x0: -25.2, x1: 25.2, z0: -7.2, z1: 61.2, H: 7.2, G: 7.2, WT: .5, PX: [], PZ: [] };
-const LEDGE = { x0: -25.2, x1: -9.0, z0: -7.2, z1: 16.2, top: 3.2 };   // raised kamiza gallery with an open edge (0.0 s leap)
+const LEDGE = { x0: -25.2, x1: -9.0, z0: -7.2, z1: 16.2, top: 2.4 };   // raised kamiza gallery with an open edge (0.0 s leap)
 const KEYL = vnorm([0.80, 0.36, -0.22]);        // toward the key light (face tones)
 const SUN = { dir: vnorm([-0.78, -0.14, -0.34]) }; // direction sunlight travels (floor patches)
 const ROOMS = {

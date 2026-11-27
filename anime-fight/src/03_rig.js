@@ -42,7 +42,7 @@ defPose('block', { hip: [0, .86, 0], pel: [-12, 6, 0], sp: [4, 12, 0], hd: [0, 1
 defPose('lunge', { hip: [0, .66, .22], pel: [-22, 20, 0], sp: [-14, 24, 0], hd: [6, 12, 0], hL: [-.2, -.1, .1], hR: [.05, -.04, .6], eL: [-.8, -.6, -.4], eR: [.3, -.9, -.2], fL: [-.2, .08, -.55], fR: [.15, .08, .55], kL: [-.1, .1, 1], kR: [.1, 0, 1], gR: 1, gL: .2 });
 defPose('fly', { hip: [0, .9, 0], pel: [0, 14, 0], sp: [0, 16, 0], hd: [0, -8, 0], hL: [-.3, .15, -.35], hR: [.3, .12, -.3], eL: [-.8, -.2, -.8], eR: [.8, -.2, -.8], fL: [-.1, .35, -.5], fR: [.12, .12, -.62], kL: [-.1, 0, 1], kR: [.1, .2, 1], fpL: 30, fpR: 40, gL: .6, gR: .6 });
 defPose('leap', { hip: [0, .9, 0], pel: [-14, 18, 0], sp: [-8, 22, 0], hd: [0, 8, 0], hL: [-.2, .35, .15], hR: [.26, -.1, .5], eL: [-.8, -.3, -.5], eR: [.6, -.6, -.5], fL: [-.12, .5, -.2], fR: [.14, .22, .42], kL: [-.1, .1, 1], kR: [.1, 0, 1], fpL: 40, fpR: -20, gL: .5, gR: .3 });
-defPose('bound', { hip: [0, .9, 0], pel: [-20, 14, 0], sp: [-16, 18, 0], hd: [8, 12, 0], hL: [-.26, .1, -.38], hR: [.2, .26, .5], eL: [-.8, -.5, -.8], eR: [.6, -.5, -.3], fL: [-.12, .66, -.52], fR: [.14, .22, .52], kL: [-.1, .2, 1], kR: [.1, 0, 1], fpL: 55, fpR: -18, gL: .35, gR: .5 });
+defPose('bound', { hip: [0, .9, 0], pel: [-18, 14, 0], sp: [-10, 16, 0], hd: [10, 12, 0], hL: [-.2, -.18, -.4], hR: [.22, .06, .52], eL: [-.8, -.5, -.8], eR: [.6, -.5, -.3], fL: [-.12, .66, -.52], fR: [.14, .22, .52], kL: [-.1, .2, 1], kR: [.1, 0, 1], fpL: 55, fpR: -18, gL: .35, gR: .5 });
 defPose('tumble', { hip: [0, .7, 0], pel: [0, 40, 10], sp: [10, 42, 0], hd: [0, 26, 0], hL: [-.25, -.2, .3], hR: [.25, -.2, .3], eL: [-.8, -.4, -.4], eR: [.8, -.4, -.4], fL: [-.12, .4, .25], fR: [.12, .46, .28], kL: [-.1, .3, 1], kR: [.1, .3, 1], fpL: 40, fpR: 40, gL: .4, gR: .4 });
 defPose('flail', { hip: [0, .85, 0], pel: [0, 18, 8], sp: [-10, 8, 10], hd: [0, -14, 0], hL: [-.2, .45, .2], hR: [.28, .4, -.2], eL: [-.8, 0, -.5], eR: [.8, 0, -.5], fL: [-.16, .3, -.3], fR: [.14, .18, .4], kL: [-.2, 0, 1], kR: [.2, 0, 1], gL: 1, gR: 1, rL: 30, rR: -30, eyeO: 1.15, mth: .6 });
 defPose('prone', { hip: [0, .17, 0], pel: [0, 0, 0], sp: [0, -4, 0], hd: [20, -26, 0], hL: [-.3, -.1, .35], hR: [.3, -.1, .35], eL: [-.8, -.5, -.3], eR: [.8, -.5, -.3], fL: [-.12, .1, -.1], fR: [.12, .1, .1], gL: .3, gR: .3 });
@@ -105,6 +105,14 @@ const EASES = { lin: ease.lin, io: ease.io2, io3: ease.io3, out: ease.out3, out4
 const lerpArr = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
 function lerpPose(a, b, u) { const o = {}; for (const k in a) o[k] = Array.isArray(a[k]) ? lerpArr(a[k], b[k], u) : a[k] + (b[k] - a[k]) * u; return o; }
 function K(t, pose, o = {}) { return { t, pose: typeof pose === 'string' ? POSES[pose] : pose, pos: o.pos || null, yaw: o.yaw, pitch: o.pitch || 0, roll: o.roll || 0, e: o.e || 'io', grab: o.grab || null, mod: o.mod || null }; }
+// idle life: breathing, weight shift with counter-rotating shoulders, slow head drift and the odd blink - tiny and continuous so held poses never freeze into a mannequin
+function lifeLayer(pose, t, id) {
+  const ph = id === 'A' ? 0 : id === 'B' ? 1.7 : 3.1, s1 = Math.sin(t * 2.3 + ph), s2 = Math.sin(t * 1.3 + ph * 1.7), s3 = Math.sin(t * .8 + ph * 2.3);
+  const sp = pose.sp.slice(), pel = pose.pel.slice(), hd = pose.hd.slice();
+  sp[0] += s1 * .016; pel[2] += s2 * .04; sp[2] -= s2 * .03; hd[2] += s3 * .045; hd[1] += s3 * .05; hd[0] += s1 * .012;
+  const bt = ((t * .27 + ph * .13) % 1 + 1) % 1, eo = pose.eyeO; let eyeO = eo; if (bt < .035 && eo > .5 && eo < 1.15) eyeO = eo * (bt < .0175 ? .12 : .5);
+  return Object.assign({}, pose, { sp, pel, hd, eyeO });
+}
 class Actor {
   constructor(id, spec, keys) { this.id = id; this.spec = spec; this.keys = keys.slice().sort((a, b) => a.t - b.t); this._c = new Map(); }
   state(t) {
@@ -112,7 +120,7 @@ class Actor {
     const a = ks[i], b = ks[Math.min(i + 1, ks.length - 1)];
     let u = b.t > a.t ? clamp((t - a.t) / (b.t - a.t)) : 1; const fn = EASES[b.e] || ease.io2; u = t <= a.t ? 0 : fn(u);
     const L3 = (x, y) => (x && y ? vlerp(x, y, u) : x || y);
-    const pose = lerpPose(a.pose, b.pose, u);
+    const pose = lifeLayer(lerpPose(a.pose, b.pose, u), t, this.id);
     const st = { pos: L3(a.pos, b.pos) || [0, 0, 0], yaw: lerp(a.yaw || 0, b.yaw === undefined ? a.yaw || 0 : b.yaw, u) * DEG, pitch: lerp(a.pitch, b.pitch, u) * DEG, roll: lerp(a.roll, b.roll, u) * DEG, pose };
     if (a.grab || b.grab) { const ga = a.grab || b.grab, gb = b.grab || a.grab; st.grab = {}; for (const s of ['L', 'R']) { const x = ga[s] && ga[s](t), y = gb[s] && gb[s](t); if (x || y) st.grab[s] = x && y ? vlerp(x, y, u) : x || y; } }
     return st;
