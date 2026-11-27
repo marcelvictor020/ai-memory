@@ -41,7 +41,11 @@ function renderShot(d, R) {
   setPalette(typeof d.pal === 'function' ? d.pal(t, u) : d.pal || 0, d.dawn || 0);
   RS.t = t; RS.lights = []; RS.keyL2 = d.keyL2 || null; RS.sunDir = d.sun ? vnorm(d.sun) : SUN.dir; RS.fog = d.fog === undefined ? .013 : d.fog; RS.rays = d.rays === undefined ? 1 : d.rays; RS.dust = d.dust === undefined ? 1 : d.dust;
   const ta = animTime(t, d.hold || 2);
-  let c = d.cam(t, u, lt); if (d.hand) c = handheld(c, t, d.hand[0], d.hand[1], d.hand[2] || 1, d.hand[3] || 3);
+  let c = d.cam(t, u, lt);
+  if (d._still === undefined) { // locked-off shots get a slow motivated push-in + breathing roll so no 3D shot is ever dead static (drift:false opts out)
+    d._still = false; if (d.drift !== false && d.world !== false) { try { const a = d.cam(d.t0 + .001, 0, 0), b = d.cam(d.t1 - .001, 1, dur); d._still = vlen(vsub(a.pos, b.pos)) < .15 && vlen(vsub(a.tgt, b.tgt)) < .15 && Math.abs((a.fov || 0) - (b.fov || 0)) < 1.5; } catch (e) { d._still = false; } } }
+  if (d._still) { const k = (d.drift === undefined ? .05 * clamp(dur / 1.2, .35, 1) : d.drift) * ease.io2(u); c = Object.assign({}, c, { pos: vlerp(c.pos, c.tgt, k), roll: (c.roll || 0) + Math.sin((t - d.t0) * 1.1 + d.t0) * .5 * (1 - k) }); }
+  if (d.hand) c = handheld(c, t, d.hand[0], d.hand[1], d.hand[2] || 1, d.hand[3] || 3);
   const sh = shakeAt(t); c = { pos: vadd(c.pos, [sh[0] * .004, sh[1] * .004, 0]), tgt: c.tgt, fov: c.fov, roll: c.roll + sh[2] * 20 };
   cam.look(c.pos, c.tgt, c.fov, c.roll, c.up || d.up || null);
   const sc = new Scene(cam, bg, fg); RS.cam = cam; RS.scene = sc;

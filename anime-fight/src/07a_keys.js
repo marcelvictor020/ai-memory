@@ -14,7 +14,7 @@ const nightPost = (p, t, u, lt) => { p.bloom = .6; p.vig = .5; p.grain = .06; p.
 // ---------------------------------------------------------------- 3.0 locked-off wide: one big pillar in the foreground left, A in the rubble behind it
 {
   const A = ACT('A', 3.0, 4.0, [['prone', -1.2, 8.6, 84, { pitch: 90 }], ['prone', -1.2, 8.6, 84, { pitch: 90, t: 3.4 }], ['getup', -1.1, 8.7, 80, { t: 3.9 }]]);
-  SHOT(3.0, 4.0, { id: 'locked-wide', room: 'storage', pal: 0, hold: 3, actors: [A],
+  SHOT(3.0, 4.0, { id: 'locked-wide', room: 'storage', pal: 0, hold: 3, drift: false, actors: [A],
     fx: (R, sc) => { rubblePile(sc, 2.6, 20, 3.0, 34, 7); rubblePile(sc, -1.0, 8.9, .9, 8, 9);
       sc.add(8.9e5, (ctx) => { const Q = (pts, a) => { const q = RS.cam.poly(pts); if (q) fillFlat(ctx, q, css(PAL.c.deep, a)); }; Q([[3.5, .01, 12], [9, .01, 12], [22, .01, 40], [14, .01, 40]], .22); });
       fgOnTop(sc, (ctx) => { const g = ctx.createLinearGradient(0, 0, W * .12, 0); g.addColorStop(0, 'rgba(255,150,80,.85)'); g.addColorStop(1, 'rgba(255,120,60,0)'); ctx.fillStyle = g; ctx.fillRect(0, H * .3, W * .12, H * .3); }); },
