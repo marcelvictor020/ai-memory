@@ -26,7 +26,7 @@ function shatterOver(R, t, t0, dur, seed = 4, imp = [W * .5, H * .5]) { // the f
   for (const cell of cells) { const poly = []; for (let i = 0; i < cell.poly.length; i += 2) poly.push(cell.poly[i] + W / 2, cell.poly[i + 1]); const cx = cell.c[0] + W / 2, cy = cell.c[1], dx = cx - imp[0], dy = cy - imp[1], d = Math.hypot(dx, dy) || 1, h = hash(cell.id, seed);
     const off = ease.out3(u) * (30 + 220 * (1 - d / 900)) * (.6 + h * .8), rot = (h - .5) * u * .5, ox = dx / d * off, oy = dy / d * off;
     bg.save(); bg.translate(cx + ox, cy + oy); bg.rotate(rot); bg.translate(-cx, -cy); pathFlat(bg, poly); bg.clip(); bg.globalAlpha = 1 - u * .3; bg.drawImage(_shTmp, 0, 0); bg.restore();
-    bg.save(); bg.translate(cx + ox, cy + oy); bg.rotate(rot); bg.translate(-cx, -cy); pathFlat(bg, poly); bg.strokeStyle = `rgba(235,250,255,${.9 * (1 - u * .5)})`; bg.lineWidth = 2; bg.stroke(); bg.restore(); }
+    bg.save(); bg.translate(cx + ox, cy + oy); bg.rotate(rot); bg.translate(-cx, -cy); pathFlat(bg, poly); bg.lineJoin = 'round'; bg.strokeStyle = `rgba(4,8,14,${.55 * (1 - u * .3)})`; bg.lineWidth = 3.2; bg.stroke(); bg.strokeStyle = `rgba(214,244,252,${(.38 + .3 * h) * (1 - u * .5)})`; bg.lineWidth = 1.1; bg.stroke(); bg.restore(); }
 }
 function sphereClash(ctx, x, y, r, u, c1 = [60, 255, 176], c2 = [255, 42, 58]) { // two energy spheres colliding into a purple-white core (hollow-purple language)
   const gap = (1 - ease.out3(clamp(u * 1.4))) * r * 2.4; ctx.save(); ctx.globalCompositeOperation = 'lighter';

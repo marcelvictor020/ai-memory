@@ -209,7 +209,7 @@ function drawFace(c, H, sk, o) {
   // ---- nose: a short tapered bridge from the inner eye corner (shadow side), a wedge under the tip, a tip hook
   if (vis(0, -.03, .1) > -.1) {
     const n1 = map(sg * .013, -.006, .006), n2 = map(sg * .012, -.02, .014), n3 = map(sg * .015, -.03, .02); if (n1 && n2 && n3) inkLine(ctx, sc2([n1, n2, n3]), lid * 1.1, lid * .15, css(core, .95), 0, 1);
-    const w = sc2([map(sg * .006, -.031, .022), map(sg * .02, -.035, .016), map(sg * .013, -.042, .016), map(-sg * .001, -.039, .018)]); if (w.length === 4) fillFlat(ctx, smoothClosed(w.flat(), 1), css(core, .62));
+    const w = sc2([map(sg * .006, -.031, .022), map(sg * .02, -.035, .016), map(sg * .013, -.042, .016), map(-sg * .001, -.039, .018)]); if (w.length === 4) fillFlat(ctx, smoothClosed(w.flat(), 1), css(core, .3));
     const tip = sc2([map(-sg * .014, -.036, .016), map(-sg * .002, -.044, .02), map(sg * .01, -.04, .017)]); if (tip.length === 3) inkLine(ctx, tip, lid * 1.2, lid * .3, c.line, lid * .5, 1); }
   drawMouth(c, H, p, st);
   // chin / under-lip shadow

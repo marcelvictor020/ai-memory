@@ -1,6 +1,6 @@
 // Character renderer v2: bezier body shapes over the solved 3D skeleton, tapered variable-width ink, hard cel shadow + core shadow + rim,
 // real hands (3-segment fingers, knuckles, nails, palm lines), and a dilated actor layer that gives the heavy outer silhouette.
-const WHITE_TONES = { warm: { shadow: [150, 126, 134], base: [222, 200, 182], lit: [248, 236, 216], high: [255, 249, 236] }, night: { shadow: [14, 26, 38], base: [38, 64, 80], lit: [78, 120, 134], high: [140, 196, 206] } };
+const WHITE_TONES = { warm: { shadow: [150, 126, 134], base: [222, 200, 182], lit: [248, 236, 216], high: [255, 249, 236] }, night: { shadow: [26, 34, 52], base: [112, 128, 142], lit: [164, 184, 196], high: [214, 234, 240] } };
 const wt = (c) => Object.assign(c, { tones: WHITE_TONES });
 const MAT = {
   A: { skin: [242, 194, 166], hair: [74, 52, 42], jacket: wt([238, 232, 224]), jacketDk: [70, 64, 84], tee: [34, 30, 38], pants: [60, 56, 70], shoe: [64, 60, 76], sole: wt([232, 226, 214]), stripe: wt([240, 236, 230]), collar: [92, 88, 106] },
@@ -8,7 +8,7 @@ const MAT = {
   C: { skin: [238, 204, 180], crest: [244, 190, 78], mane: [176, 104, 52], mask: wt([242, 240, 232]), haoriRed: [196, 48, 48], white: wt([240, 234, 224]), hakama: [176, 170, 178], sash: wt([244, 240, 230]), sandal: [90, 62, 48], red: [214, 46, 48] },
 };
 for (const w of ['A', 'B', 'C']) MAT[w].skin.isSkin = true;
-const SKIN = { warm: { shadow: [176, 124, 110], base: [234, 196, 160], lit: [246, 220, 186], high: [255, 238, 210] }, night: { shadow: [14, 24, 34], base: [34, 60, 72], lit: [64, 104, 114], high: [122, 196, 192] } };
+const SKIN = { warm: { shadow: [176, 124, 110], base: [234, 196, 160], lit: [246, 220, 186], high: [255, 238, 210] }, night: { shadow: [24, 28, 46], base: [98, 94, 112], lit: [150, 150, 168], high: [198, 212, 224] } };
 const rawTone = (alb, kind) => {
   if (alb && alb.tones) return cmix(alb.tones.warm[kind], alb.tones.night[kind], PAL.k);
   if (alb && alb.isSkin) return cmix(SKIN.warm[kind], SKIN.night[kind], PAL.k);
@@ -19,22 +19,22 @@ const T = (alb, kind, LC) => {
   const t = rawTone(alb, kind);
   if (LC.best > .15 && (kind === 'base' || kind === 'lit' || kind === 'high')) { // coloured key light: push the albedo toward the light colour, scaled by how bright the albedo is (dark cloth/hair stay dark)
     const lt = rawTone(alb, 'lit'), lum = (lt[0] * .3 + lt[1] * .59 + lt[2] * .11) / 255, tint = cmul(LC.rim, clamp(.18 + lum * 1.05, 0, 1) * (kind === 'high' ? 1 : .9));
-    const lit = cadd(kind === 'base' ? lt : t, LC.add, kind === 'base' ? 1 : .6);
-    return kind === 'base' ? cmix(t, cmix(lit, tint, clamp(LC.best * .5, 0, .62)), clamp(LC.best * .88)) : cmix(lit, tint, clamp(LC.best * .3, 0, .5));
+    const tk = LC.tintK === undefined ? 1 : LC.tintK, lit = cadd(kind === 'base' ? lt : t, LC.add, kind === 'base' ? 1 : .6);
+    return kind === 'base' ? cmix(t, cmix(lit, tint, clamp(LC.best * .5 * tk, 0, .62)), clamp(LC.best * (.1 + .78 * tk))) : cmix(lit, tint, clamp(LC.best * .3 * tk, 0, .5));
   }
   return t;
 };
 const coreTone = (alb, LC) => cmul(rawTone(alb, 'shadow'), .62);
 function charLight(cenWorld) {
-  const cam = RS.cam; let L = RS.keyL2 || (PAL.k < .5 ? [.56, -.83] : [-.35, -.94]), add = [0, 0, 0], rim = PAL.k < .5 ? [255, 224, 176] : [110, 230, 214], rimA = PAL.k < .5 ? .55 : .35, best = 0;
+  const cam = RS.cam; let L = RS.keyL2 || (PAL.k < .5 ? [.56, -.83] : [-.35, -.94]), add = [0, 0, 0], rim = PAL.k < .5 ? [255, 224, 176] : [110, 230, 214], rimA = PAL.k < .5 ? .55 : .35, best = 0, tintK = 1;
   for (const l of RS.lights) {
     const sp = cam.project(l.p), cp = cam.project(cenWorld); if (!sp || !cp) continue;
     const dx = sp[0] - cp[0], dy = sp[1] - cp[1], d = Math.hypot(dx, dy) || 1, w = l.i / (1 + Math.pow(vdist(l.p, cenWorld) / l.r, 2));
-    if (w > best) { best = w; L = [dx / d, dy / d]; rim = l.c; }
-    add = cadd(add, l.c, Math.min(w, 2.2) * .26);
+    if (w > best) { best = w; L = [dx / d, dy / d]; rim = l.c; tintK = l.k === undefined ? 1 : l.k; }
+    add = cadd(add, l.c, Math.min(w, 2.2) * .26 * (.3 + .7 * (l.k === undefined ? 1 : l.k)));
   }
   if (best > 0) rimA = clamp(.25 + best * .7, .3, .95);
-  return { L, add, rim, rimA, best };
+  return { L, add, rim, rimA, best, tintK };
 }
 function capPoly(ax, ay, ra, bx, by, rb, n = 9) { const p = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; p.push([ax + Math.cos(a) * ra, ay + Math.sin(a) * ra], [bx + Math.cos(a) * rb, by + Math.sin(a) * rb]); } return hull2(p); }
 function circPoly(x, y, r, n = 14) { return ellipsePts(x, y, r, r, 0, n); }
@@ -121,7 +121,7 @@ function drawHand(c, side, scaleK = 1, tint) {
   const palm = pp.length > 4 ? smoothClosed(hull2(pp), 1) : null; const palmZ = c.cam.depth(Pw(.05, 0, 0));
   if (palm) shapes.push({ poly: palm, z: palmZ + .003, palm: true });
   // fingers
-  const FB = [.030, .011, -.009, -.030], FL = [[.043, .026, .021], [.047, .029, .022], [.043, .026, .020], [.034, .021, .018]], FR = [[.0118, .0102, .009, .0078], [.0124, .0108, .0094, .0082], [.0118, .0102, .009, .0078], [.0102, .0088, .0078, .0068]];
+  const FB = [.030, .011, -.009, -.030], FL = [[.047, .029, .023], [.052, .032, .024], [.047, .029, .022], [.037, .023, .02]], FR = [[.0112, .0097, .0085, .0073], [.0118, .0102, .0089, .0077], [.0112, .0097, .0085, .0073], [.0097, .0083, .0073, .0063]];
   const nails = [];
   for (let i = 0; i < 4; i++) {
     let p = Pw(.09, FB[i], .002), th = 0; const nodes = [p], dirs = [];
@@ -134,11 +134,11 @@ function drawHand(c, side, scaleK = 1, tint) {
   }
   // thumb
   { const base = Pw(.028, .032, .004), ph = .5 + hp.th.ab, d0 = vnorm(vadd(vmul(f, Math.cos(ph)), vmul(t, Math.sin(ph)))); const d1 = vnorm(vadd(vmul(d0, Math.cos(hp.th.f1)), vmul(n, Math.sin(hp.th.f1)))), d2 = vnorm(vadd(vmul(d1, Math.cos(hp.th.f2)), vmul(n, Math.sin(hp.th.f2))));
-    const p1 = vmad(base, d0, .04 * S), p2 = vmad(p1, d1, .034 * S), p3 = vmad(p2, d2, .028 * S); const nodes = [base, p1, p2, p3], q = nodes.map((p) => P3(c, p));
-    if (q.every(Boolean)) shapes.push({ poly: chainPoly(q.map((v) => [v[0], v[1]]), [.0145, .0128, .011, .0098].map((r, j) => r * S * q[j][3])), z: c.cam.depth(p1) - .001, thumb: true }); }
+    const p1 = vmad(base, d0, .035 * S), p2 = vmad(p1, d1, .03 * S), p3 = vmad(p2, d2, .025 * S); const nodes = [base, p1, p2, p3], q = nodes.map((p) => P3(c, p));
+    if (q.every(Boolean)) shapes.push({ poly: chainPoly(q.map((v) => [v[0], v[1]]), [.0128, .0113, .0098, .0086].map((r, j) => r * S * q[j][3])), z: c.cam.depth(p1) - .001, thumb: true }); }
   shapes.sort((a, b) => b.z - a.z);
   const lwH = Math.max(.7, c.lw * .75), m = Math.max(4, .014 * S * (P3(c, W0) || [0, 0, 0, 100])[3] * 1.6);
-  for (const sh of shapes) { const lit = sh.palm && facing > 0 ? css(T(alb, 'lit', c.LC)) : css(T(alb, 'base', c.LC)); shade(c, sh.poly, alb, { m: sh.palm ? m * 1.3 : m, base: lit, lw: lwH }); }
+  for (const sh of shapes) { const lit = sh.palm && facing > 0 ? css(cmix(T(alb, 'base', c.LC), T(alb, 'lit', c.LC), .45)) : css(T(alb, 'base', c.LC)); shade(c, sh.poly, alb, { m: sh.palm ? m * 1.3 : m, base: lit, lw: lwH }); }
   // nails
   for (const nl of nails) { const a = P3(c, vmad(nl.q3, nl.back, .004 * S)), b = P3(c, vmad(vmad(nl.q3, nl.back, .004 * S), nl.d, -.011 * S)); if (!a || !b) continue; const w = .0072 * S * a[3]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; const poly = [a[0] - dy / l * w, a[1] + dx / l * w, b[0] - dy / l * w * .9, b[1] + dx / l * w * .9, b[0] + dy / l * w * .9, b[1] - dx / l * w * .9, a[0] + dy / l * w, a[1] - dx / l * w]; pathFlat(c.ctx, smoothClosed(poly, 1)); c.ctx.fillStyle = css(cmix(T(alb, 'lit', c.LC), [255, 235, 230], .45)); c.ctx.fill(); inkRing(c.ctx, smoothClosed(poly, 1), Math.max(.5, lwH * .5), c.LC.L, { k: .6 }); }
   // palm lines / knuckle marks
@@ -200,7 +200,7 @@ function drawActorNow(ctx, actor, sk, prev, o) {
   if (!o.noOutline) {
     const sc2 = SY.getContext('2d'); sc2.setTransform(1, 0, 0, 1, 0, 0); sc2.globalCompositeOperation = 'source-over'; sc2.clearRect(bx, by, bw, bh); sc2.drawImage(LY, bx, by, bw, bh, bx, by, bw, bh);
     sc2.globalCompositeOperation = 'source-in'; sc2.fillStyle = PAL.s.line; sc2.fillRect(bx, by, bw, bh); sc2.globalCompositeOperation = 'source-over';
-    const R = clamp(c.k * .0155, 1.8, 8), L = c.LC.L, N = 10;
+    const R = clamp(c.k * .0155, 1.8, 8), L = c.LC.L, N = RS.q >= 2 ? 10 : RS.q >= 1 ? 6 : 4;
     for (let i = 0; i < N; i++) { const a = i / N * TAU, dx = Math.cos(a), dy = Math.sin(a), sh = Math.max(0, -(dx * L[0] + dy * L[1])), r = R * (.7 + .85 * sh); ctx.drawImage(SY, bx, by, bw, bh, bx + dx * r, by + dy * r, bw, bh); }
   }
   ctx.drawImage(LY, bx, by, bw, bh, bx, by, bw, bh);

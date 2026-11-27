@@ -18,8 +18,8 @@ function testCard(kind, bg, fg, cam) {
     names.forEach((nm, i) => { const col = i % 3, row = Math.floor(i / 3), pose = P(Object.assign({}, EXPR[nm], { hd: [-14, 4, -5] }), stand), act = new Actor(who, spec, [K(0, pose, { pos: [-.62 + col * .62, -1.62 + (row ? -.3 : .3), 0], yaw: 180 })]); queueActor(sc, act, .1, { smear: false, shadow: false, hatch: nm === 'rage' || nm === 'scream' ? .7 : .2, cry: nm === 'cry' ? 1 : 0 }); });
   } else if (mode === 'hand') {
     const hsi = HANDS[arg] === undefined ? 1 : HANDS[arg], two = arg === 'sign';
-    const pose = P(two ? { hL: [.07, -.1, .3], hR: [-.07, -.1, .3], hsL: 5, hsR: 5, rL: 90, rR: -90, eL: [-.3, -1, 0], eR: [.3, -1, 0] } : { hR: [.1, .08, .5], hsR: hsi, eR: [.4, -1, -.2], rR: 20 }, stand), act = new Actor(who, spec, [K(0, pose, { pos: [0, 0, 0], yaw: 180 })]), sk = act.skel(.1);
-    const tgt = two ? vlerp(sk.wrL, sk.wrR, .5) : sk.wrR; cam.look(vadd(tgt, [-.14, .1, -.62]), vadd(tgt, [0, .02, 0]), 28, -6); queueActor(sc, act, .1, { smear: false, shadow: false });
+    const pose = P(two ? { hL: [.07, -.1, .3], hR: [-.07, -.1, .3], hsL: 5, hsR: 5, rL: 90, rR: -90, eL: [-.3, -1, 0], eR: [.3, -1, 0] } : { hR: [.12, -.3, .52], hsR: hsi, eR: [.4, -1, -.2], rR: parseFloat(Q.get('hroll') || '20') }, stand), act = new Actor(who, spec, [K(0, pose, { pos: [0, 0, 0], yaw: 180 })]), sk = act.skel(.1);
+    const tgt = two ? vlerp(sk.wrL, sk.wrR, .5) : sk.wrR; cam.look(vadd(tgt, [-.14 + parseFloat(Q.get('hx') || '0'), .12, -.62]), vadd(tgt, [0, .02, 0]), 28, -6); queueActor(sc, act, .1, { smear: false, shadow: false });
   } else if (mode === 'body') {
     const act = new Actor(who, spec, [K(0, POSES[arg || 'guard'], { pos: [0, 0, 0], yaw: 205 })]); cam.look([1.3, 1.15, -3.5], [0, .95, 0], 32, -3); queueActor(sc, act, .1, { smear: false });
   } else if (mode === 'poses') {

@@ -8,9 +8,13 @@ function skyPaint(ctx, t, o = {}) {
   for (let i = 0; i < 7; i++) { const x = ((r() * 1.4 + t * .004 * (i % 3 + 1)) % 1.4 - .2) * W, y = H * r.range(.06, .4), w = W * r.range(.14, .3); ctx.fillStyle = 'rgba(255,226,214,.4)'; ctx.beginPath(); ctx.ellipse(x, y, w, w * .1, 0, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(226,150,140,.3)'; ctx.beginPath(); ctx.ellipse(x + w * .1, y + w * .05, w * .8, w * .06, 0, 0, TAU); ctx.fill(); }
 }
 function mountainLayer(ctx, y, h, col, seed, px, amp = 1) { const r = RNG(seed); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-50, H); let yy = y; for (let x = -50; x <= W + 50; x += 40) { yy = y - h * (.5 + .5 * Math.sin((x + px) * .004 * amp + seed) * .7 + .3 * Math.sin((x + px) * .011 + seed * 2)); ctx.lineTo(x, yy); } ctx.lineTo(W + 50, H); ctx.closePath(); ctx.fill(); }
-function treeMass(ctx, cx, cy, rad, cols, seed, trunk = true) {
+const hx_ = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+function treeMass(ctx, cx, cy, rad, cols, seed, trunk = true) { // layered leaf clusters, each lit from the upper right with a darker underside; sky-lit rim on the crown
   const r = RNG(seed); if (trunk) { ctx.fillStyle = '#3A2A24'; ctx.beginPath(); ctx.moveTo(cx - rad * .08, cy + rad * 1.2); ctx.lineTo(cx - rad * .05, cy); ctx.lineTo(cx + rad * .05, cy); ctx.lineTo(cx + rad * .1, cy + rad * 1.2); ctx.fill(); }
-  for (let i = 0; i < 46; i++) { const a = r() * TAU, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d * 1.25, y = cy - Math.abs(Math.sin(a)) * d * .7 + Math.sin(a) * d * .25, s = rad * r.range(.12, .26); ctx.fillStyle = cols[Math.floor(r() * cols.length)]; ctx.beginPath(); ctx.ellipse(x, y, s * 1.2, s, r.sym(.5), 0, TAU); ctx.fill(); }
+  const blobs = []; for (let i = 0; i < 52; i++) { const a = r() * TAU, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d * 1.25, y = cy - Math.abs(Math.sin(a)) * d * .7 + Math.sin(a) * d * .25, s = rad * r.range(.12, .27); blobs.push({ x, y, s, col: hx_(cols[Math.floor(r() * cols.length)]) }); }
+  blobs.sort((p, q) => p.y - q.y);
+  for (const b of blobs) { const g = ctx.createRadialGradient(b.x + b.s * .4, b.y - b.s * .4, b.s * .08, b.x, b.y, b.s * 1.35); g.addColorStop(0, css(cmix(b.col, [255, 244, 190], .2))); g.addColorStop(.6, css(b.col)); g.addColorStop(1, css(cmul(cmix(b.col, [120, 40, 70], .2), .78))); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(b.x, b.y, b.s * 1.3, b.s, r.sym(.4), 0, TAU); ctx.fill(); }
+  for (let i = 0; i < 70; i++) { const b = blobs[Math.floor(r() * blobs.length)]; ctx.fillStyle = css(cmix(b.col, [255, 240, 170], .5), .85); ctx.beginPath(); ctx.ellipse(b.x + r.sym(b.s), b.y - r() * b.s * .8, b.s * .09, b.s * .05, r() * 3, 0, TAU); ctx.fill(); }
   ctx.fillStyle = 'rgba(40,20,20,.18)'; ctx.beginPath(); ctx.ellipse(cx + rad * .25, cy + rad * .1, rad * .8, rad * .35, 0, 0, TAU); ctx.fill();
 }
 const MAPLE = ['#C8321E', '#E0502A', '#A81E1E', '#F08A32'], GINKGO = ['#F2C230', '#E8A818', '#FFD84A', '#D89A10'];
@@ -35,6 +39,27 @@ function lilyPaint(ctx, x, y, s, rot, t) { // red spider lily: radial curved pet
 function leafStorm(ctx, t, n, layer = 1, dir = [1, .32]) { // wind-blown maple + ginkgo leaves; larger layers drift faster
   const r = RNG(60 + layer); ctx.save(); for (let i = 0; i < n; i++) { const sp = rr_(.08, .2, r()) * layer, ph = r(), x = (((ph + t * sp * dir[0]) % 1.3) - .15) * W, y = (r() * 1.1 - .05 + (t * sp * dir[1]) * (.4 + r() * .6)) % 1.1 * H - H * .05, s = (9 + r() * 16) * layer, rot = t * (1 + r() * 3) + i, gold = r() < .5; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1, .55 + .45 * Math.cos(t * 3 + i)); ctx.fillStyle = gold ? (r() < .5 ? '#F2C230' : '#E8A818') : (r() < .5 ? '#C8321E' : '#E0502A'); ctx.beginPath(); if (gold) { ctx.moveTo(0, -s); ctx.quadraticCurveTo(s * 1.1, -s * .2, 0, s); ctx.quadraticCurveTo(-s * 1.1, -s * .2, 0, -s); } else { for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, rad = k % 2 ? s * .45 : s; ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } } ctx.closePath(); ctx.fill(); ctx.restore(); } ctx.restore();
 }
+
+let _mottle = null;
+function mottleTex() { // low-frequency value noise + streaks: overlaid on the flat vector paint so it reads as a painted plate
+  if (_mottle) return _mottle; const c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d'), img = x.createImageData(512, 512);
+  for (let j = 0; j < 512; j++) for (let i = 0; i < 512; i++) { let v = 0, a = .5, f = 1 / 96; for (let o = 0; o < 4; o++) { v += a * (noise2(i * f + o * 7.3, j * f * 1.7 + o * 3.1) * .5 + .5); a *= .5; f *= 2; } const g = Math.max(0, Math.min(255, v * 255 * 1.1)), k = (j * 512 + i) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = g; img.data[k + 3] = 255; }
+  x.putImageData(img, 0, 0); _mottle = c; return c;
+}
+function paintFinish(ctx, t, kind) {
+  // atmospheric haze band + sun shafts
+  const hz = ctx.createLinearGradient(0, H * .5, 0, H * .72); hz.addColorStop(0, 'rgba(255,214,176,0)'); hz.addColorStop(.5, 'rgba(255,214,176,.22)'); hz.addColorStop(1, 'rgba(255,214,176,0)'); ctx.fillStyle = hz; ctx.fillRect(0, H * .5, W, H * .22);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const r = RNG(33);
+  for (let i = 0; i < 6; i++) { const x0 = W * (.55 + r() * .7), w0 = 40 + r() * 90, sway = Math.sin(t * .4 + i * 1.7) * 14; ctx.fillStyle = `rgba(255,214,150,${.035 + r() * .03})`; ctx.beginPath(); ctx.moveTo(x0 + sway, -20); ctx.lineTo(x0 + w0 + sway, -20); ctx.lineTo(x0 - W * .55 + w0 * 1.6, H); ctx.lineTo(x0 - W * .55, H); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  // painterly mottle (overlay) + hand-brush streaks
+  const m = mottleTex(); ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = .34; ctx.drawImage(m, 0, 0, 512, 512, 0, 0, W, H); ctx.globalAlpha = .18; ctx.drawImage(m, 0, 0, 512, 512, -90, -40, W * 1.3, H * 1.3); ctx.restore();
+  ctx.save(); ctx.lineCap = 'round'; for (let i = 0; i < 150; i++) { const x = r() * W, y = r() * H, l = 30 + r() * 120, a = -.15 + r.sym(.25); ctx.strokeStyle = r() < .5 ? 'rgba(255,236,200,.05)' : 'rgba(60,30,50,.05)'; ctx.lineWidth = 2 + r() * 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke(); } ctx.restore();
+  // colour grade: cool shade up top, warm glow low
+  const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(60,70,130,.14)'); gr.addColorStop(.6, 'rgba(255,170,90,.06)'); gr.addColorStop(1, 'rgba(90,40,30,.2)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  // dark foreground grass blades + blurred stems sway
+  const rg = RNG(71); for (let i = 0; i < 70; i++) { const x = rg() * W * 1.1 - 40, h = 26 + rg() * 74 + (kind === 'path' ? 24 : 0), sw = Math.sin(t * 1.6 + i * .9) * 7 * (h / 100), wdt = 2.2 + rg() * 4.2; ctx.fillStyle = `rgba(${52 + (rg() * 26) | 0},${38 + (rg() * 18) | 0},${24},.82)`; ctx.beginPath(); ctx.moveTo(x - wdt, H + 4); ctx.quadraticCurveTo(x - wdt * .3 + sw * .4, H - h * .6, x + sw * 1.4, H - h); ctx.quadraticCurveTo(x + wdt * .5 + sw * .5, H - h * .5, x + wdt, H + 4); ctx.closePath(); ctx.fill(); }
+}
 function exteriorPaint(ctx, kind, t, u) {
   skyPaint(ctx, t);
   if (kind === 'wide') { const px = -u * 70, zoom = 1 + u * .06; ctx.save(); ctx.translate(W / 2, H * .6); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H * .6);
@@ -58,12 +83,40 @@ function exteriorPaint(ctx, kind, t, u) {
     ctx.fillStyle = '#4A3226'; ctx.fillRect(W * .26, H * .12, W * .48, H * .06); ctx.fillRect(W * .24, H * .1, W * .52, H * .03); ctx.fillStyle = '#F7EDD4'; ctx.fillRect(0, 0, W * .26, H); ctx.fillRect(W * .74, 0, W * .26, H);
     ctx.strokeStyle = '#5A3E2E'; ctx.lineWidth = 3; for (let i = 0; i < 6; i++) { ctx.strokeRect(i * W * .04 + 8, 30, W * .035, H - 60); ctx.strokeRect(W - (i + 1) * W * .04 - 8, 30, W * .035, H - 60); }
     ctx.restore(); }
-  leafStorm(ctx, t, 38, 1.2); leafStorm(ctx, t, 10, 3.6);
+  paintFinish(ctx, t, kind); leafStorm(ctx, t, 38, 1.2); leafStorm(ctx, t, 10, 3.6);
+}
+// 2.5D door push: a painted timber gate (frame, lintel, plaster wall, two studded leaves) slides open and blows past the lens, revealing the real 3D hall behind it
+function doorPush(ctx, u) {
+  const cx = W / 2, cy = H * .56, zoomU = clamp((u - .3) / .7), s = 1 + .22 * u + 3.6 * Math.pow(zoomU, 1.9), open = ease.io2(clamp((u - .08) / .4));
+  const ox = W * .2, oy = H * .13, ow = W * .6, oh = H * .74;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  // plaster wall with timber battens around the opening
+  ctx.save(); ctx.beginPath(); ctx.rect(-W * 3, -H * 3, W * 7, H * 7); ctx.rect(ox, oy, ow, oh); ctx.clip('evenodd');
+  const wg = ctx.createLinearGradient(0, oy - H * .4, 0, oy + oh + H * .4); wg.addColorStop(0, '#CDBFA0'); wg.addColorStop(.35, '#EFE4C8'); wg.addColorStop(1, '#D9C9A6'); ctx.fillStyle = wg; ctx.fillRect(-W * 3, -H * 3, W * 7, H * 7);
+  ctx.fillStyle = 'rgba(70,52,40,.9)'; for (let i = -9; i <= 9; i++) { const x = cx + i * W * .15; if (x > ox - 10 && x < ox + ow + 10) continue; ctx.fillRect(x - 9, -H * 3, 18, H * 7); }
+  ctx.fillRect(-W * 3, oy - H * .12, W * 7, 16); ctx.fillRect(-W * 3, oy + oh + H * .05, W * 7, 16);
+  const eg = ctx.createLinearGradient(0, oy - H * .4, 0, oy); eg.addColorStop(0, 'rgba(40,26,22,.55)'); eg.addColorStop(1, 'rgba(40,26,22,0)'); ctx.fillStyle = eg; ctx.fillRect(-W * 3, oy - H * .4, W * 7, H * .4);
+  ctx.restore();
+  // door leaves (clipped to the opening), sliding apart
+  ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, ow, oh); ctx.clip();
+  for (const sd of [-1, 1]) { const lx = sd < 0 ? ox - open * ow * .5 : ox + ow * .5 + open * ow * .5, lw = ow * .5 + 2;
+    const g = ctx.createLinearGradient(lx, 0, lx + lw, 0); g.addColorStop(0, '#6E4A32'); g.addColorStop(.5, '#7A5438'); g.addColorStop(1, '#5E3E2A'); ctx.fillStyle = g; ctx.fillRect(lx, oy, lw, oh);
+    ctx.strokeStyle = 'rgba(30,18,12,.55)'; ctx.lineWidth = 3; for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(lx + i * lw / 8, oy); ctx.lineTo(lx + i * lw / 8, oy + oh); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,200,150,.14)'; ctx.lineWidth = 2; for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.moveTo(lx + i * lw / 8 + 5, oy + 6); ctx.lineTo(lx + i * lw / 8 + 5, oy + oh - 6); ctx.stroke(); }
+    for (const fy of [.2, .52, .84]) { ctx.fillStyle = '#2A2422'; ctx.fillRect(lx, oy + oh * fy - 14, lw, 28); ctx.fillStyle = '#6A625A'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(lx + (i + .5) * lw / 6, oy + oh * fy, 5, 0, TAU); ctx.fill(); } }
+    ctx.fillStyle = '#2A2422'; ctx.beginPath(); ctx.arc(sd < 0 ? lx + lw - 38 : lx + 38, oy + oh * .52, 26, 0, TAU); ctx.fill(); ctx.fillStyle = '#8A7A66'; ctx.beginPath(); ctx.arc(sd < 0 ? lx + lw - 38 : lx + 38, oy + oh * .52, 15, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  // timber frame: posts, lintel with kamoi beam, threshold
+  ctx.fillStyle = '#4A3226'; ctx.fillRect(ox - 48, oy - 70, 48, oh + 70 + 34); ctx.fillRect(ox + ow, oy - 70, 48, oh + 70 + 34); ctx.fillRect(ox - 70, oy - 112, ow + 140, 42); ctx.fillStyle = '#3A281E'; ctx.fillRect(ox - 48, oy - 70, ow + 96, 70); ctx.fillStyle = '#5A4030'; ctx.fillRect(ox - 48, oy + oh, ow + 96, 34);
+  ctx.strokeStyle = 'rgba(20,12,8,.5)'; ctx.lineWidth = 2; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(ox - 40 + i * 9, oy - 60); ctx.lineTo(ox - 40 + i * 9, oy + oh); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ox + ow + 8 + i * 9, oy - 60); ctx.lineTo(ox + ow + 8 + i * 9, oy + oh); ctx.stroke(); }
+  ctx.restore();
+  if (open > .02) glow2D(ctx, cx, cy, 320 + 700 * open, [255, 232, 180], .22 * Math.min(1, open * 2) * (1 - zoomU));
 }
 // shots (pre-roll): fight timestamps stay on the storyboard grid, intro lives at t < 0
 {
   const mk = (t0, t1, kind, post) => SHOT(t0, t1, { id: 'ext-' + kind + t0, world: false, hold: 1, cam: () => ({ pos: [0, 1, 0], tgt: [0, 1, 1], fov: 50, roll: 0 }), pal: 0,
     pre: (R, sc, ta, t) => { exteriorPaint(R.bg, kind, t, clamp((t - t0) / (t1 - t0))); },
     post: (p, t, u) => { warmPost(p); p.bloom = .3; p.bloomTh = .82; p.vig = .5; p.contrast = 1.12; if (post) post(p, t, u); } });
-  mk(-INTRO, -8.6, 'wide'); mk(-8.6, -5.6, 'path'); mk(-5.6, -3.2, 'door', (p, t) => { p.flash = [1, .96, .86, clamp((t + 3.45) * 4) * .7]; });
+  mk(-INTRO, -8.6, 'wide'); mk(-8.6, -5.6, 'path'); SHOT(-5.6, -3.2, { id: 'ext-door', room: 'hall', pal: 0, hold: 2, rays: 1.3, cam: (t) => { const u = clamp((t + 5.6) / 2.4); return { pos: V(3.6, 1.65, lerp(-6.5, -2.4, ease.io2(u))), tgt: V(3.6, 1.95, 40), fov: lerp(58, 50, u), roll: 0 }; },
+    fx: (R, sc, ta, t) => { fgOnTop(sc, (ctx) => doorPush(ctx, clamp((t + 5.6) / 2.4))); }, post: (p, t) => { warmPost(p); p.bloom = .55; p.flash = [1, .96, .86, Math.max(0, 1 - Math.abs(t + 4.7) * 3) * .45 + clamp((t + 3.45) * 4) * .55]; } });
 }

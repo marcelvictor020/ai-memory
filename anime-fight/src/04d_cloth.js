@@ -53,7 +53,10 @@ function drawTorso(c) {
   const col = hullRings(c, [{ c: cc, R: sk.Rcw, a: who === 'A' ? .088 : .072, b: who === 'A' ? .08 : .064, y: 0 }, { c: vadd(cc, m3v(sk.Rcw, [0, .05 * S, 0])), R: sk.Rcw, a: who === 'A' ? .078 : .052, b: who === 'A' ? .07 : .052, y: 0 }]);
   if (col && who !== 'C') shade(c, smoothClosed(col, 1), who === 'A' ? M.collar : M.shirt, { m: m * .3, lw: c.lw * 1.0 });
   if (who === 'C' && col) shade(c, smoothClosed(col, 1), M.white, { m: m * .3, lw: c.lw });
-  if (who === 'C') { const hem = hullRings(c, [{ c: hemC, R: sk.Rpw, a: .27, b: .18, y: 0 }, { c: vadd(hemC, m3v(sk.Rpw, [0, .09 * S, 0])), R: sk.Rpw, a: .225, b: .155, y: 0 }]); if (hem) shade(c, smoothClosed(hem, 1), M.haoriRed, { m: m * .4, lw: c.lw }); }
+  if (who === 'C') { // long haori skirt: flares and trails with the motion (delay-line hem), white hem band
+    const lo = vadd(vadd(hemC, m3v(sk.Rpw, [0, -.34 * S, 0])), vmul(lagv, 1.6)), hem = hullRings(c, [{ c: vadd(hemC, m3v(sk.Rpw, [0, .09 * S, 0])), R: sk.Rpw, a: .225, b: .155, y: 0 }, { c: hemC, R: sk.Rpw, a: .27, b: .18, y: 0 }, { c: lo, R: sk.Rpw, a: .33, b: .22, y: 0 }]);
+    if (hem) shade(c, smoothClosed(hem, 1), M.haoriRed, { m: m * .45, lw: c.lw });
+    const band = hullRings(c, [{ c: vadd(lo, m3v(sk.Rpw, [0, .05 * S, 0])), R: sk.Rpw, a: .325, b: .216, y: 0 }, { c: lo, R: sk.Rpw, a: .33, b: .22, y: 0 }]); if (band) shade(c, smoothClosed(band, 1), M.white, { m: m * .2, lw: c.lw * .9 }); }
 }
 // hakama pleats: long soft lines down the wide trouser legs
 function pleats(c, a3, b3, r0, r1) {

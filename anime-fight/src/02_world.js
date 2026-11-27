@@ -53,7 +53,7 @@ function useRoom(name) { if (!SETS[name]) name = 'hall'; if (ROOM !== name || !W
 useRoom('hall');
 
 // ------------------------------------------------------------- render state + helpers
-const RS = { cam: null, scene: null, t: 0, fog: 0.013, lights: [], rays: 1, dust: 1, sunDir: SUN.dir, skip: {}, room: 'hall' };
+const RS = { cam: null, scene: null, t: 0, fog: 0.013, lights: [], rays: 1, dust: 1, sunDir: SUN.dir, skip: {}, room: 'hall', q: 2 }; // q: render quality 2 full / 1 no reflections+dust / 0 also no rays + thin outlines (adaptive in the player)
 const fogC = (c, depth, k = 1) => cmix(c, PAL.c.haze, 1 - Math.exp(-Math.max(0, depth) * RS.fog * k));
 const lwAt = (depth, base = 2.2) => clamp(base - depth * 0.035, 0.7, base + 0.6);
 function faceTone(role, n, depth, bias = 0) {
@@ -98,7 +98,7 @@ function drawFloor(ctx) {
   }
   if (kind !== 'tatami') plankLines(ctx); else tatamiLines(ctx);
   for (const s of WORLD.stains) { const q = cam.poly(ellipsePts3(s.x, 0.002, s.z, s.rx, s.rz, s.a, 10)); if (!q) continue; const dep = cam.depth([s.x, 0, s.z]); fillFlat(ctx, q, css(s.v > 0 ? PAL.c.floorLit : PAL.c.floorShade, .06 * (1 - clamp(dep / 80)))); }
-  if (kind === 'wood' && ROOM === 'hall') floorReflections(ctx);
+  if (kind === 'wood' && ROOM === 'hall' && RS.q >= 2) floorReflections(ctx);
   drawSunPatches(ctx);
   ctx.fillStyle = css(PAL.c.deep, .26); for (const p of WORLD.pillars) { if (p.base > .1) continue; const q = cam.poly(ellipsePts3(p.c[0], .004, p.c[2], .55 + HALL.G * .03, .55 + HALL.G * .03, 0, 10)); if (q) fillFlat(ctx, q, ctx.fillStyle); }
 }
@@ -252,7 +252,7 @@ function queueWorld(sc, opts = {}) {
   const woodShade = (n, dep, cc) => litAdd(fogC(n[1] > .5 ? PAL.c.wood : vdot(n, KEYL) > .2 ? cmix(PAL.c.wood, PAL.c.woodDark, .35) : PAL.c.woodDark, dep), cc, n); for (const r of WORLD.pallets) addBox(r, woodShade, 1.3); for (const r of WORLD.planks) addBox(r, woodShade, 1.1);
   if (ROOMS[ROOM].ledge) { const L = LEDGE, c = [(L.x0 + L.x1) / 2, L.top / 2, (L.z0 + L.z1) / 2], h = [(L.x1 - L.x0) / 2, L.top / 2, (L.z1 - L.z0) / 2], z = cam.depth(c); sc.add(Math.min(z, 1e5) + 6, (ctx, zz) => { cuboid(ctx, c, h, null, (n, dep, cc) => { const top = n[1] > .5; return litAdd(fogC(top ? cmix(PAL.c.tatami, PAL.c.floorLit, .4) : cmix(PAL.c.pillMid, PAL.c.pillLit, .3), dep, top ? .7 : 1), cc, n); }, 2.6); ledgePlanks(ctx); }); }
   for (const o of WORLD.props) { const p = [o.x, o.y || 1.2, o.z], z = cam.depth(p); if (z < -1 || z > 90) continue; if (o.t === 'lantern') sc.add(z, (ctx, zz) => lantern(ctx, [o.x, o.y, o.z], zz)); else if (o.t === 'scroll') sc.add(z + .2, (ctx, zz) => scrollProp(ctx, o, zz)); else if (o.t === 'rack') rackProp(sc, o); else if (o.t === 'drum') drumProp(sc, o); else if (o.t === 'dais') daisProp(sc, o); else if (o.t === 'candle') sc.add(z, (ctx, zz) => candleProp(ctx, o, zz)); }
-  if (RS.rays > 0 && PAL.k < .6) queueRays(sc); if (RS.dust > 0) queueDust(sc);
+  if (RS.rays > 0 && PAL.k < .6 && RS.q >= 1) queueRays(sc); if (RS.dust > 0 && RS.q >= 2) queueDust(sc);
 }
 
 // ------------------------------------------------------------- god rays + dust motes

@@ -46,14 +46,14 @@ const nightPost = (p, t, u, lt) => { p.bloom = .6; p.vig = .5; p.grain = .06; p.
 }
 // ---------------------------------------------------------------- 36.0 night: A's back, green slash rings
 {
-  const A = ACT('A', 36, 36.5, [['flail', 0, 18, 8, { y: .1, mod: { sp: [-24, 10, 8], hd: [26, 6, 0] } }], ['flail', .1, 18.4, 14, { y: .1, mod: { sp: [-36, 14, 10], hd: [32, 8, 0] } }]]);
+  const A = ACT('A', 36, 36.5, [['flail', 0, 18, 8, { y: .1, mod: { pel: [0, -10, -10], sp: [-18, 22, 26], hd: [24, 12, 12] } }], ['flail', .1, 18.4, 14, { y: .1, mod: { pel: [0, -14, -12], sp: [-30, 26, 30], hd: [30, 14, 14] } }]]);
   SHOT(36.0, 36.5, { id: 'night-rings', room: 'hall', pal: 1, hold: 2, actors: [A], keyL2: [.55, -.7], fog: .02,
     cam: camTrack([{ t: 36, pos: V(.8, 1.5, 15.6), tgt: V(0, 1.35, 18.6), fov: 44, roll: -2 }, { t: 36.5, pos: V(.6, 1.45, 16.0), tgt: V(0, 1.35, 18.6), fov: 42, roll: -4 }]),
     fx: (R, sc, ta, t) => {
-      LIGHT([0, 1.3, 17.5], GREEN, 1.2, 2.6); LIGHT([-1, 2.2, 19], CYAN, .7, 3);
+      LIGHT([0, 1.3, 17.5], GREEN, 1.2, 2.6, .28); LIGHT([-1, 2.2, 19], CYAN, .7, 3, .28);
       fgOnTop(sc, (ctx) => { const a = ease.out3(inv(36, 36.4, t));
         disc3(ctx, [.05, .98 + .04 * a, 18.2], .62 + .1 * a, { a: 1, w: 6, fill: .6, sx: 1.25, ax: [1, .12, 0], az: [0, .1, 1] }); disc3(ctx, [-.05, 1.85, 18.1], .5, { a: .95, w: 5, sx: 1.4, fill: .6, ax: [1, -.15, 0] }); disc3(ctx, [-.75, 2.45 + a * .2, 18.5], .38, { a: .95, w: 4, fill: .6, sx: 1.6, ax: [1, .2, 0] }); disc3(ctx, [.55, 2.3, 18.3], .3, { a: .9, w: 4, sx: 1.7, fill: .6 }); disc3(ctx, [-1.1, 2.0, 18.9], .26, { a: .9, w: 3, sx: 1.7, fill: .6 });
-        slash(ctx, V(.15, 1.5, 17.6), vnorm([1, .45, 0]), { len: 1.3, wid: .07, col: CYAN, core: [220, 255, 250], a: .95, trail: .2 }); slash(ctx, V(-.1, 1.15, 17.6), vnorm([1, .4, 0]), { len: 1.0, wid: .05, col: CYAN, core: [220, 255, 250], a: .9, trail: .2 });
+        slash(ctx, V(.15, 1.5, 17.6), vnorm([1, .45, 0]), { len: 1.1, wid: .038, col: GREEN, core: [200, 255, 232], a: .95, trail: .2 }); slash(ctx, V(-.1, 1.15, 17.6), vnorm([1, .4, 0]), { len: .85, wid: .028, col: GREEN, core: [200, 255, 232], a: .9, trail: .2 });
         slash(ctx, V(-3.4 + 1.2 * a, 3.0, 22), vnorm([1, .05, .2]), { len: 3.4, wid: .2, col: GREEN, a: .9 });
         const r = RNG(77); for (let i = 0; i < 22; i++) { const p = [r.sym(2.4), r.range(.4, 3), 18 + r.sym(1.5)], q = RS.cam.project(p); if (!q) continue; glow2D(ctx, q[0], q[1], 4 + r() * 4, GREEN, .8); } });
     }, post: nightPost });

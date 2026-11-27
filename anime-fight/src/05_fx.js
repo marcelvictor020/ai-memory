@@ -1,5 +1,5 @@
 // FX library: every effect is a pure function of (time, seed) so frames are deterministic and scrub-safe.
-const LIGHT = (p, c, i = 1, r = 3) => RS.lights.push({ p, c, i, r });
+const LIGHT = (p, c, i = 1, r = 3, k = 1) => RS.lights.push({ p, c, i, r, k }); // k: how strongly this light tints albedo (1 = key light on the face, .3 = ambient glow of an energy ring)
 const GREEN = [60, 255, 176], GREEN_HI = [184, 255, 228], CYAN = [127, 245, 224], RED = [255, 42, 58], ORANGE = [255, 138, 54], WHITEHOT = [255, 244, 222];
 function glow2D(ctx, x, y, r, col, a = 1, comp = 'lighter') {
   if (r < 1) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(col, a)); g.addColorStop(.35, css(col, a * .45)); g.addColorStop(1, css(col, 0));
