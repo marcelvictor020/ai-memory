@@ -48,11 +48,11 @@ Everything in the brief exists and runs (full timeline, dojo, three rigged chara
 |---|---|---|
 | model sheet A / B / C (faces, hands, bodies) | 6 / 5.5 / 5.5 | faces read as anime and carry the six expressions, hair is toon-shaded; bodies are still stiff tube-built figures, hands/feet simplified |
 | dojo interior / hall | 6.5 | clean timber + shoji + light shafts; lacks painted texture, aging, clutter |
-| exterior establishing | 5.5 | flat-vector with paint finish, no real depth of field or atmospheric depth |
+| exterior establishing | 6.5 | painted multiplane (soft cumulus, shaded roofs, leaf-mark foliage, sun shafts, paper mottle); still no real depth of field |
 | 0 / 3 / 19 s stills | 6 / 6.5 / 6.5 | composition now matches the panels; character pose + line quality hold them back |
 | 30 / 36 / 52 s stills | 6.5 / 6 / 6 | lighting + FX read well; faces/bodies and cast shadows are the weak axis |
 
 Known limits: 60 fps is **not verified** — the machine used here has no GPU (software GL: 20–100 ms per frame). The player skips identical 24 fps frames and degrades quality adaptively (q2 → q0) when frames run slow; on a real GPU the post pass is a few ms and the scene (Canvas2D) is the cost. Pose library and per-shot choreography reuse the same ~35 poses, so full-body acting is repetitive.
 
 ## Ideas not done yet
-Painted brush-texture overlays for interiors; physically driven cloth; a second pass on the hakama / haori silhouettes; bespoke key poses for the six review shots; real orbit moves around every hit (only a few shots orbit); more exterior glimpses through open shoji during fights.
+Painted brush-texture overlays for interiors; physically driven cloth; a second pass on the hakama / haori silhouettes; bespoke key poses for the six review shots; real orbit moves around every hit (only a few shots orbit; locked-off shots get an automatic slow push-in); more exterior glimpses through open shoji during fights.

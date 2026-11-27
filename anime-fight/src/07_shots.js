@@ -55,6 +55,7 @@ function renderShot(d, R) {
   if (d.split) sc.split = typeof d.split === 'function' ? d.split(t, u) : d.split;
   if (d.actors) for (const a of d.actors) if (!a.hide || !a.hide(t)) queueActor(sc, a.actor || a, a.time !== undefined ? a.time : ta, a.opts || {});
   if (d.fx) d.fx(R, sc, ta, t, u, lt);
+  if (d.leaves) sc.add(.004, (ctx) => leafStorm(ctx, t, d.leaves, d.leafLayer || .8, d.leafDir || [1, .22]));   // wind-blown maple / ginkgo leaves drifting through the hall (Act 1)
   if (d.solo) { d.solo(R, sc, ta, t, u, lt); }
   sc.flush();
   if (d.over) d.over(R, bg, fg, ta, t, u, lt);   // screen-space overlays drawn after everything (inside fg)

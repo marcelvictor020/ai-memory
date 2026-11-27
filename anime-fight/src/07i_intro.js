@@ -127,3 +127,6 @@ function doorPush(ctx, u) {
   mk(-INTRO, -8.6, 'wide'); mk(-8.6, -5.6, 'path'); SHOT(-5.6, -3.2, { id: 'ext-door', room: 'hall', pal: 0, hold: 2, rays: 1.3, cam: (t) => { const u = clamp((t + 5.6) / 2.4); return { pos: V(3.6, 1.65, lerp(-6.5, -2.4, ease.io2(u))), tgt: V(3.6, 1.95, 40), fov: lerp(58, 50, u), roll: 0 }; },
     fx: (R, sc, ta, t) => { fgOnTop(sc, (ctx) => doorPush(ctx, clamp((t + 5.6) / 2.4))); }, post: (p, t) => { warmPost(p); p.bloom = .55; p.flash = [1, .96, .86, Math.max(0, 1 - Math.abs(t + 4.7) * 3) * .45 + clamp((t + 3.45) * 4) * .55]; } });
 }
+
+// Act-1 wides get wind-blown leaves drifting through the hall (night / white-out shots do not)
+for (const id of ['intro-hall', 'intro-b', 'stance-1', 'stance-2', 'ex-1', 'ex-2', 'ex-3', 'ex-4']) { const sh = SHOTS.find((x) => x.id === id); if (sh && !sh.leaves) sh.leaves = 10; }

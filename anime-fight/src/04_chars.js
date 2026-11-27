@@ -4,7 +4,7 @@ const WHITE_TONES = { warm: { shadow: [150, 126, 134], base: [222, 200, 182], li
 const wt = (c) => Object.assign(c, { tones: WHITE_TONES });
 const MAT = {
   A: { skin: [242, 194, 166], hair: [74, 52, 42], jacket: wt([238, 232, 224]), jacketDk: [70, 64, 84], tee: [34, 30, 38], pants: [60, 56, 70], shoe: [64, 60, 76], sole: wt([232, 226, 214]), stripe: wt([240, 236, 230]), collar: [92, 88, 106] },
-  B: { skin: [240, 200, 176], hair: [48, 38, 40], shirt: [58, 52, 62], pants: [50, 46, 56], shoe: [52, 48, 58], pendant: [226, 178, 92] },
+  B: { skin: [240, 200, 176], hair: [30, 25, 32], shirt: [58, 52, 62], pants: [50, 46, 56], shoe: [52, 48, 58], pendant: [226, 178, 92] },
   C: { skin: [238, 204, 180], crest: [244, 190, 78], mane: [176, 104, 52], mask: wt([242, 240, 232]), haoriRed: [196, 48, 48], white: wt([240, 234, 224]), hakama: [176, 170, 178], sash: wt([244, 240, 230]), sandal: [90, 62, 48], red: [214, 46, 48] },
 };
 for (const w of ['A', 'B', 'C']) MAT[w].skin.isSkin = true;

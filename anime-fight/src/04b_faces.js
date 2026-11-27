@@ -176,7 +176,7 @@ function drawEye(c, H, s, p, ex, ey, Wd, st) {
   if (p.eyeGlow > .05) { const q = mapE(0, 0); if (q) glintStar(ctx, q[0], q[1], H.px * .22 * (1 + p.eyeGlow), p.eyeGlow); }
   // brow: tapered, thick at the inner end, expression slant
   const by = ey + Math.max(h, .014) * 1.0 + .0125 - sq * .006, inner = [-Wd / 2 + .002, by + .012 * p.brw - .004 - (who === 'B' ? 0 : .003)], outer = [Wd / 2 + .008, by - .009 * p.brw + (who === 'B' ? .004 : -.001)], mid = [0, (inner[1] + outer[1]) / 2 + .006];
-  const bq = [inner, mid, outer].map(([u, v]) => mapE(u, v)); if (bq.every(Boolean)) inkLine(ctx, bq.map((q) => [q[0], q[1]]), lid * (who === 'B' ? 1.7 : 2.5), lid * .5, css(coreTone(M.hair, c.LC)), lid * .6, 1);
+  const bq = [inner, mid, outer].map(([u, v]) => mapE(u, v)); if (bq.every(Boolean)) inkLine(ctx, bq.map((q) => [q[0], q[1]]), lid * (who === 'B' ? 1.9 : 2.5), lid * .15, css(coreTone(M.hair, c.LC)), lid * (who === 'B' ? .15 : .6), 1);
 }
 function drawMouth(c, H, p, st) {
   const ctx = c.ctx, M = c.M, map = (x, y, dz = .004) => H.P(FPl(x, y, dz)); const lid = Math.max(1.2, H.px * .028);
