@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>The Floating Kingdom</title>
+<meta name="description" content="A handcrafted voxel diorama of floating kingdoms above a sea of clouds.">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+:root {
+  --ink: #f4efe2; --ink2: rgba(244,239,226,.72); --gold: #f1c76a; --glass: rgba(18,24,40,.46); --glass2: rgba(255,255,255,.07); --line: rgba(255,255,255,.16);
+  --mincho: "Shippori Mincho","Yu Mincho","Hiragino Mincho ProN","Noto Serif JP","Noto Serif CJK JP","Songti SC","Cormorant Garamond","Palatino Linotype",Georgia,serif;
+  --sans: Inter,"SF Pro Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1530; color: var(--ink); font-family: var(--sans); }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.glass { background: var(--glass); backdrop-filter: blur(16px) saturate(1.35); -webkit-backdrop-filter: blur(16px) saturate(1.35); border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.12); border-radius: 16px; }
+#loading { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(120% 90% at 50% 30%, #35609e 0%, #1a2f64 45%, #0a1230 100%); transition: opacity 1.2s ease, visibility 1.2s; }
+#loading.done { opacity: 0; visibility: hidden; pointer-events: none; }
+#loading h1 { font-family: var(--mincho); font-weight: 500; font-size: clamp(30px, 6vw, 64px); letter-spacing: .06em; margin: 0; text-shadow: 0 2px 30px rgba(255,200,120,.35); }
+#loading .sub { font-family: var(--mincho); letter-spacing: .4em; font-size: clamp(11px, 1.6vw, 15px); color: var(--ink2); text-transform: uppercase; }
+#loading .bar { width: min(420px, 70vw); height: 4px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+#loading .bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #f5d27a, #ffffff); border-radius: 4px; transition: width .25s ease; }
+#loading .stage { font-size: 13px; color: var(--ink2); letter-spacing: .08em; min-height: 18px; }
+#loading .crest { width: 74px; height: 74px; opacity: .92; filter: drop-shadow(0 0 18px rgba(255,210,130,.5)); animation: bob 3.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+#veil { position: fixed; inset: 0; z-index: 8; pointer-events: none; opacity: 0; background: radial-gradient(90% 80% at 50% 45%, rgba(255,255,255,.96), rgba(214,230,250,.92) 60%, rgba(180,205,240,.9)); }
+#hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; transition: opacity .5s; }
+body.nohud #hud { opacity: 0; }
+#hud > * { pointer-events: auto; }
+#mast { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 20px; max-width: min(460px, 70vw); padding: 14px 20px 14px; }
+#mast h1 { font-family: var(--mincho); font-weight: 500; font-size: clamp(22px, 3.2vw, 36px); letter-spacing: .05em; margin: 0; line-height: 1.1; text-shadow: 0 2px 14px rgba(0,0,0,.35); }
+#mast .sub { font-family: var(--mincho); font-size: 12px; letter-spacing: .28em; color: var(--gold); margin-top: 6px; text-transform: uppercase; }
+#mast .alm { margin-top: 10px; display: grid; grid-template-columns: repeat(4, auto); gap: 4px 16px; font-size: 11.5px; color: var(--ink2); letter-spacing: .04em; }
+#mast .alm b { display: block; color: var(--ink); font-weight: 600; font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#tools { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 18px; display: flex; gap: 8px; padding: 8px; }
+.btn { appearance: none; border: 1px solid var(--line); background: var(--glass2); color: var(--ink); font: 500 13px var(--sans); padding: 9px 14px; border-radius: 11px; cursor: pointer; letter-spacing: .03em; transition: background .2s, transform .15s, border-color .2s; white-space: nowrap; }
+.btn:hover { background: rgba(255,255,255,.17); border-color: rgba(255,255,255,.34); }
+.btn:active { transform: scale(.97); }
+.btn.on { background: linear-gradient(180deg, rgba(246,208,120,.34), rgba(246,208,120,.14)); border-color: rgba(246,208,120,.7); color: #fff7de; }
+.btn.ic { padding: 9px 11px; min-width: 40px; text-align: center; }
+#times { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; }
+#nav { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100vw - 24px); display: flex; gap: 6px; padding: 8px; overflow-x: auto; scrollbar-width: none; }
+#nav::-webkit-scrollbar { display: none; }
+#nav .btn { font-family: var(--mincho); font-size: 13px; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 74px; }
+#nav .btn small { font: 600 10px var(--sans); color: var(--gold); letter-spacing: .1em; }
+#card { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 78px); transform: translate(-50%, 14px); width: min(560px, calc(100vw - 28px)); padding: 16px 22px 16px; opacity: 0; transition: opacity .6s, transform .6s; pointer-events: none !important; }
+#card.show { opacity: 1; transform: translate(-50%, 0); }
+#card .k { font: 600 10.5px var(--sans); letter-spacing: .24em; color: var(--gold); text-transform: uppercase; }
+#card h2 { font-family: var(--mincho); font-weight: 500; font-size: 22px; margin: 4px 0 6px; letter-spacing: .04em; }
+#card p { margin: 0; font-family: var(--mincho); font-size: 14.5px; line-height: 1.6; color: var(--ink); opacity: .93; }
+#settings { position: absolute; top: calc(max(16px, env(safe-area-inset-top)) + 64px); right: 18px; width: 300px; max-height: calc(100vh - 170px); overflow: auto; padding: 16px 18px; display: none; }
+#settings.open { display: block; }
+#settings h3 { margin: 0 0 10px; font: 600 11px var(--sans); letter-spacing: .24em; color: var(--gold); text-transform: uppercase; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 9px 0; font-size: 13px; color: var(--ink); }
+.row label { flex: 1; }
+.row select, .row input[type=range] { width: 140px; accent-color: #f1c76a; }
+.row select { background: rgba(0,0,0,.35); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: 13px var(--sans); }
+.sw { position: relative; width: 38px; height: 22px; flex: none; }
+.sw input { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 2; }
+.sw i { position: absolute; inset: 0; border-radius: 22px; background: rgba(255,255,255,.18); transition: background .2s; }
+.sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.sw input:checked + i { background: #e6b650; } .sw input:checked + i::after { transform: translateX(16px); }
+.seg { display: flex; gap: 4px; flex-wrap: wrap; } .seg .btn { padding: 6px 9px; font-size: 12px; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#labels .lb { position: absolute; transform: translate(-50%, -100%); padding: 4px 10px 5px; font-family: var(--mincho); font-size: 13px; letter-spacing: .1em; color: #fff; background: rgba(14,20,36,.5); border: 1px solid rgba(255,255,255,.22); border-radius: 20px; white-space: nowrap; backdrop-filter: blur(6px); text-shadow: 0 1px 6px rgba(0,0,0,.6); transition: opacity .3s; }
+#labels .lb::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 1px; height: 7px; background: rgba(255,255,255,.5); }
+#toast { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); padding: 8px 16px; font-size: 12.5px; letter-spacing: .06em; color: var(--ink2); opacity: 0; transition: opacity .5s; pointer-events: none !important; }
+#toast.show { opacity: 1; }
+#photoBar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 10px 14px; display: none; gap: 8px; }
+body.photo #photoBar { display: flex; } body.photo #mast, body.photo #nav, body.photo #card, body.photo #times, body.photo #settings, body.photo #labels { display: none !important; }
+body.photo #tools .hide-in-photo { display: none; }
+#hint { position: absolute; right: 20px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 4px); font-size: 11px; color: var(--ink2); text-align: right; line-height: 1.6; letter-spacing: .03em; text-shadow: 0 1px 8px rgba(0,0,0,.5); pointer-events: none !important; }
+kbd { font: 600 10.5px var(--sans); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: rgba(255,255,255,.08); }
+@media (max-width: 860px) {
+  #mast { left: 10px; top: 10px; padding: 10px 14px; } #mast .alm { grid-template-columns: repeat(2, auto); } #mast .sub { font-size: 10px; letter-spacing: .2em; }
+  #times { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); } #tools { top: 10px; right: 10px; padding: 6px; }
+  #card { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 124px); } #hint { display: none; }
+  #settings { right: 10px; width: min(300px, calc(100vw - 20px)); }
+}
+@media (max-height: 520px) { #card { display: none; } #mast .alm { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="veil"></div>
+<div id="labels"></div>
+<div id="hud">
+  <div id="mast" class="glass"><h1>The Floating Kingdom</h1><div class="sub">Realms above the sea of clouds</div>
+    <div class="alm"><span>Hour<b id="aHour">13:30</b></span><span>Sky<b id="aSky">Clear</b></span><span>Wind<b id="aWind">Light</b></span><span>Altitude<b id="aAlt">0 m</b></span></div></div>
+  <div id="times" class="glass"><button class="btn" data-t="6.5">Dawn</button><button class="btn on" data-t="13.5">Daylight</button><button class="btn" data-t="17.7">Golden hour</button><button class="btn" data-t="22">Starlight</button></div>
+  <div id="tools" class="glass"><button class="btn ic" id="bSet" title="Settings">&#9881; Settings</button><button class="btn ic hide-in-photo" id="bPhoto" title="Photo mode (P)">&#128247;</button><button class="btn ic" id="bHud" title="Hide interface (H)">H</button></div>
+  <div id="settings" class="glass">
+    <h3>World</h3>
+    <div class="row"><label>Day &amp; night cycle</label><span class="sw"><input type="checkbox" id="sCycle"><i></i></span></div>
+    <div class="row"><label>Hour</label><input type="range" id="sHour" min="0" max="24" step="0.05" value="13.5"></div>
+    <div class="row"><label>Slow orbit</label><span class="sw"><input type="checkbox" id="sOrbit"><i></i></span></div>
+    <div class="row"><label>Landmark labels</label><span class="sw"><input type="checkbox" id="sLabels" checked><i></i></span></div>
+    <div class="row"><label>Mirror reflections</label><span class="sw"><input type="checkbox" id="sMirror" checked><i></i></span></div>
+    <div class="row"><label>Ambient sound</label><span class="sw"><input type="checkbox" id="sSound"><i></i></span></div>
+    <h3 style="margin-top:16px">Weather</h3>
+    <div class="seg" id="sWeather"><button class="btn on" data-w="clear">Clear</button><button class="btn" data-w="petals">Petal wind</button><button class="btn" data-w="shower">Sun shower</button><button class="btn" data-w="snow">First snow</button></div>
+    <h3 style="margin-top:16px">Quality</h3>
+    <div class="row"><label>Graphics</label><select id="sQuality"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option><option value="ultra">Ultra</option></select></div>
+  </div>
+  <div id="card" class="glass"><div class="k" id="cK"></div><h2 id="cT"></h2><p id="cP"></p></div>
+  <div id="nav" class="glass"></div>
+  <div id="photoBar" class="glass"><button class="btn" id="pShot">Capture PNG</button><button class="btn" id="pExit">Exit photo mode</button></div>
+  <div id="toast" class="glass"></div>
+  <div id="hint">Drag to orbit &middot; wheel to zoom &middot; right-drag to pan &middot; double-click to fly<br><kbd>0</kbd>–<kbd>9</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>M</kbd> realms &middot; <kbd>H</kbd> hide UI &middot; <kbd>P</kbd> photo</div>
+</div>
+<div id="loading">
+  <svg class="crest" viewBox="0 0 64 64" fill="none" stroke="#f6d78a" stroke-width="2.2" stroke-linejoin="round"><path d="M8 40 L32 8 L56 40 Z"/><path d="M16 40 L32 18 L48 40"/><path d="M14 46 H50 M20 52 H44" stroke-linecap="round"/><circle cx="32" cy="30" r="3" fill="#f6d78a"/></svg>
+  <h1>The Floating Kingdom</h1><div class="sub">A voxel diorama in the sky</div>
+  <div class="bar"><i id="lbar"></i></div><div class="stage" id="lstage">Gathering clouds…</div>
+</div>
+<script type="text/plain" id="mesher-src">
+/*MESHER*/
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+/*BUNDLE*/
+</script>
+</body>
+</html>
